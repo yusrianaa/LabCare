@@ -13,6 +13,9 @@ return new class extends Migration
     {
         Schema::create('laboratorium', function (Blueprint $table) {
             $table->id();
+            $table->string('nama_laboratorium')->unique();
+            $table->string('lokasi')->nullable();
+            $table->unsignedInteger('kapasitas')->default(0);
             $table->timestamps();
         });
     }
