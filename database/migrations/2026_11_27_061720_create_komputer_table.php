@@ -13,6 +13,15 @@ return new class extends Migration
     {
         Schema::create('komputer', function (Blueprint $table) {
             $table->id();
+            $table->foreignId('laboratorium_id')
+                ->constrained('laboratorium')
+                ->cascadeOnUpdate()
+                ->cascadeOnDelete();
+            $table->string('kode_komputer')->unique();
+            $table->string('nama_komputer')->nullable();
+            $table->string('merk')->nullable();
+            $table->text('spesifikasi')->nullable();
+            $table->enum('kondisi', ['baik', 'rusak', 'perbaikan'])->default('baik');
             $table->timestamps();
         });
     }
