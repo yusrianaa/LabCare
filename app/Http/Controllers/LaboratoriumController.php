@@ -59,6 +59,14 @@ class LaboratoriumController extends Controller
 
     public function destroy(Laboratorium $laboratorium): JsonResponse
     {
+
+        if ($laboratorium->jadwalPenggunaan()->exists()) {
+            return response()->json([
+                'message' => 'Laboratorium tidak dapat dihapus karena memiliki jadwal penggunaan.',
+            ], 409);
+        }
+
+
         $laboratorium->delete();
 
         return response()->json(null, 204);
