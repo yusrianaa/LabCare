@@ -27,6 +27,13 @@ Laravel has the most extensive and thorough [documentation](https://laravel.com/
 
 If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
 
+## Dashboard API
+
+- `GET /api/dashboard/statistik` returns laboratory, computer-condition, laboratory-usage, and damage totals.
+- `GET /api/dashboard/rekap` returns grouped computer conditions, laboratory usage, usage statuses, and damage totals.
+- Both endpoints accept `tanggal_mulai`, `tanggal_selesai`, `laboratorium_id`, and `q`. `kondisi` filters computers; `status_penggunaan` filters usage schedules.
+- The computer period uses the computer's current `updated_at`; the usage period uses `tanggal_penggunaan`. Damage totals are computers currently in `rusak` or `perbaikan` condition, not historical damage tickets.
+
 ## Laravel Sponsors
 
 We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the [Laravel Partners program](https://partners.laravel.com).

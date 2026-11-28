@@ -14,8 +14,6 @@ return new class extends Migration
         Schema::create('jadwal_penggunaan', function (Blueprint $table) {
             $table->id();
 
-            $table->timestamps();
-
             $table->foreignId('laboratorium_id')
                 ->constrained('laboratorium')
                 ->cascadeOnUpdate()
