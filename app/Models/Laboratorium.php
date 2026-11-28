@@ -29,4 +29,9 @@ class Laboratorium extends Model
     {
         return $this->hasMany(Komputer::class, 'laboratorium_id');
     }
+
+    public function jadwalPenggunaan(): HasMany
+    {
+        return $this->hasMany(JadwalPenggunaan::class, 'laboratorium_id');
+    }
 }
