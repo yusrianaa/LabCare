@@ -2,7 +2,6 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -33,11 +32,11 @@ class Reservation extends Model
 
     public function lab(): BelongsTo
     {
-        return $this->belongsTo(Lab::class, 'lab_id');
+        return $this->belongsTo(Lab::class);
     }
 
     public function details(): HasMany
     {
-        return $this->hasMany(ReservationDetail::class, 'reservation_id');
+        return $this->hasMany(ReservationDetail::class);
     }
 }
