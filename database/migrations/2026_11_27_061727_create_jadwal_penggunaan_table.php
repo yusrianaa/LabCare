@@ -30,8 +30,7 @@ return new class extends Migration
                 ->default('menunggu');
             $table->timestamps();
 
-            $table->index(['laboratorium_id', 'tanggal_penggunaan', 'status']);
-
+            $table->index(['laboratorium_id', 'tanggal_penggunaan', 'status'], 'idx_jadwal_lab_tgl_status');
         });
     }
 
