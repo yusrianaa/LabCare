@@ -1,42 +1,87 @@
 <?php
 
+use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\LabComputerController;
 use App\Http\Controllers\Api\LabController;
 use App\Http\Controllers\Api\LabScheduleController;
+use App\Http\Controllers\Api\ReservationController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\JadwalPenggunaanController;
 use App\Http\Controllers\KomputerController;
 use App\Http\Controllers\LaboratoriumController;
-Use App\Http\Controllers\Api\ReservationController;
 use Illuminate\Support\Facades\Route;
 
-Route::get('reservations', [ReservationController::class, 'index']);
-Route::post('reservations', [ReservationController::class, 'store']);
-Route::get('reservations/{id}', [ReservationController::class, 'show']);
-Route::patch('reservations/{id}/approve', [ReservationController::class, 'approve']);
-Route::patch('reservations/{id}/reject', [ReservationController::class, 'reject']);
-Route::patch('reservations/{id}/complete', [ReservationController::class, 'complete']);
+// Endpoint autentikasi publik
+Route::post('/login', [AuthController::class, 'login']);
 
-// Statistik dan rekap dashboard
-Route::get('dashboard/statistik', [DashboardController::class, 'statistics']);
-Route::get('dashboard/rekap', [DashboardController::class, 'reports']);
+Route::middleware('auth:sanctum')->group(function () {
+    // Logout (semua role yang terautentikasi)
+    Route::post('/logout', [AuthController::class, 'logout']);
 
-// CRUD Laboratorium
-Route::apiResource('laboratorium', LaboratoriumController::class);
+    // Rute baca (GET) untuk semua role terautentikasi
+    Route::middleware('role:admin,petugas_lab,dosen,mahasiswa')->group(function () {
+        Route::get('dashboard/statistik', [DashboardController::class, 'statistics']);
+        Route::get('dashboard/rekap', [DashboardController::class, 'reports']);
 
-// CRUD Komputer
-Route::apiResource('komputer', KomputerController::class);
+        Route::get('reservations', [ReservationController::class, 'index']);
+        Route::get('reservations/{id}', [ReservationController::class, 'show']);
 
-// Riwayat Jadwal Penggunaan
-Route::get(
-    'jadwal-penggunaan/riwayat',
-    [JadwalPenggunaanController::class, 'history']
-);
+        Route::get('jadwal-penggunaan/riwayat', [JadwalPenggunaanController::class, 'history']);
+        Route::get('jadwal-penggunaan', [JadwalPenggunaanController::class, 'index']);
+        Route::get('jadwal-penggunaan/{jadwal_penggunaan}', [JadwalPenggunaanController::class, 'show']);
 
-// CRUD Jadwal Penggunaan
-Route::apiResource('jadwal-penggunaan', JadwalPenggunaanController::class);
+        Route::get('laboratorium', [LaboratoriumController::class, 'index']);
+        Route::get('laboratorium/{laboratorium}', [LaboratoriumController::class, 'show']);
 
-// Giliran 2: CRUD Entitas Master (Api)
-Route::apiResource('labs', LabController::class);
-Route::apiResource('lab-computers', LabComputerController::class);
-Route::apiResource('lab-schedules', LabScheduleController::class);
+        Route::get('komputer', [KomputerController::class, 'index']);
+        Route::get('komputer/{komputer}', [KomputerController::class, 'show']);
+
+        Route::get('labs', [LabController::class, 'index']);
+        Route::get('labs/{lab}', [LabController::class, 'show']);
+
+        Route::get('lab-computers', [LabComputerController::class, 'index']);
+        Route::get('lab-computers/{lab_computer}', [LabComputerController::class, 'show']);
+
+        Route::get('lab-schedules', [LabScheduleController::class, 'index']);
+        Route::get('lab-schedules/{lab_schedule}', [LabScheduleController::class, 'show']);
+    });
+
+    // Pengajuan reservasi dan jadwal penggunaan (admin, petugas_lab, dosen, mahasiswa)
+    Route::middleware('role:admin,petugas_lab,dosen,mahasiswa')->group(function () {
+        Route::post('reservations', [ReservationController::class, 'store']);
+        Route::post('jadwal-penggunaan', [JadwalPenggunaanController::class, 'store']);
+    });
+
+    // Persetujuan reservasi & pengelolaan operasional jadwal/perangkat (admin, petugas_lab)
+    Route::middleware('role:admin,petugas_lab')->group(function () {
+        Route::patch('reservations/{id}/approve', [ReservationController::class, 'approve']);
+        Route::patch('reservations/{id}/reject', [ReservationController::class, 'reject']);
+        Route::patch('reservations/{id}/complete', [ReservationController::class, 'complete']);
+
+        Route::match(['put', 'patch'], 'jadwal-penggunaan/{jadwal_penggunaan}', [JadwalPenggunaanController::class, 'update']);
+        Route::delete('jadwal-penggunaan/{jadwal_penggunaan}', [JadwalPenggunaanController::class, 'destroy']);
+
+        Route::post('komputer', [KomputerController::class, 'store']);
+        Route::match(['put', 'patch'], 'komputer/{komputer}', [KomputerController::class, 'update']);
+        Route::delete('komputer/{komputer}', [KomputerController::class, 'destroy']);
+
+        Route::post('lab-computers', [LabComputerController::class, 'store']);
+        Route::match(['put', 'patch'], 'lab-computers/{lab_computer}', [LabComputerController::class, 'update']);
+        Route::delete('lab-computers/{lab_computer}', [LabComputerController::class, 'destroy']);
+
+        Route::post('lab-schedules', [LabScheduleController::class, 'store']);
+        Route::match(['put', 'patch'], 'lab-schedules/{lab_schedule}', [LabScheduleController::class, 'update']);
+        Route::delete('lab-schedules/{lab_schedule}', [LabScheduleController::class, 'destroy']);
+    });
+
+    // Manajemen master laboratorium (khusus admin)
+    Route::middleware('role:admin')->group(function () {
+        Route::post('laboratorium', [LaboratoriumController::class, 'store']);
+        Route::match(['put', 'patch'], 'laboratorium/{laboratorium}', [LaboratoriumController::class, 'update']);
+        Route::delete('laboratorium/{laboratorium}', [LaboratoriumController::class, 'destroy']);
+
+        Route::post('labs', [LabController::class, 'store']);
+        Route::match(['put', 'patch'], 'labs/{lab}', [LabController::class, 'update']);
+        Route::delete('labs/{lab}', [LabController::class, 'destroy']);
+    });
+});
