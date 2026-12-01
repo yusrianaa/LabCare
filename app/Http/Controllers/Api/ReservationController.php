@@ -56,7 +56,7 @@ class ReservationController extends Controller
         $validated = $request->validated();
         $lab = Lab::findOrFail($validated['lab_id']);
 
-        // 1. Validasi kapasitas laboratorium (jika kolom kapasitas/capacity tersedia di tabel labs)
+        // 1. Validasi kapasitas laboratorium
         $kapasitasLab = $lab->kapasitas ?? $lab->capacity ?? null;
         if ($kapasitasLab !== null && $validated['jumlah_peserta'] > $kapasitasLab) {
             throw ValidationException::withMessages([
@@ -80,8 +80,18 @@ class ReservationController extends Controller
 
         // 3. Validasi unit komputer yang dipilih (jika ada)
         $computersInput = $validated['computers'] ?? [];
+        $computers = collect();
+
         if (! empty($computersInput)) {
             $computerIds = collect($computersInput)->pluck('lab_computer_id')->all();
+
+            // Tolak lab_computer_id yang dikirim berulang dalam satu request
+            if (count($computerIds) !== count(array_unique($computerIds))) {
+                throw ValidationException::withMessages([
+                    'computers' => ['Terdapat unit komputer yang dipilih lebih dari sekali dalam satu reservasi.'],
+                ]);
+            }
+
             $computers = LabComputer::whereIn('id', $computerIds)->get()->keyBy('id');
 
             foreach ($computerIds as $compId) {
@@ -93,21 +103,19 @@ class ReservationController extends Controller
                     ]);
                 }
 
-                $statusUnit = strtolower((string) ($comp->status ?? 'available'));
-                if (in_array($statusUnit, ['rusak', 'maintenance', 'broken', 'unavailable'], true)) {
+                $kondisiUnit = strtolower((string) ($comp->kondisi ?? $comp->status ?? 'baik'));
+                if (in_array($kondisiUnit, ['rusak', 'perbaikan', 'maintenance', 'broken', 'unavailable'], true)) {
                     throw ValidationException::withMessages([
-                        'computers' => ["Komputer ID {$compId} sedang tidak tersedia (status: {$statusUnit})."],
+                        'computers' => ["Komputer ID {$compId} sedang tidak tersedia (kondisi: {$kondisiUnit})."],
                     ]);
                 }
 
-                $komputerBentrok = Reservation::whereIn('status', ['pending', 'approved'])
-                    ->whereDate('tanggal_pakai', $validated['tanggal_pakai'])
-                    ->where('jam_mulai', '<', $validated['jam_selesai'])
-                    ->where('jam_selesai', '>', $validated['jam_mulai'])
-                    ->whereHas('details', fn ($q) => $q->where('lab_computer_id', $compId))
-                    ->exists();
-
-                if ($komputerBentrok) {
+                if ($this->hasComputerConflict(
+                    $compId,
+                    $validated['tanggal_pakai'],
+                    $validated['jam_mulai'],
+                    $validated['jam_selesai']
+                )) {
                     throw ValidationException::withMessages([
                         'computers' => ["Komputer ID {$compId} sudah dipesan pada tanggal dan jam tersebut."],
                     ]);
@@ -151,7 +159,7 @@ class ReservationController extends Controller
             'approved_by' => ['required', 'integer', 'exists:users,id'],
         ]);
 
-        $reservation = Reservation::find($id);
+        $reservation = Reservation::with('details')->find($id);
         if (! $reservation) {
             return response()->json(['message' => 'Data reservasi tidak ditemukan.'], 404);
         }
@@ -175,6 +183,22 @@ class ReservationController extends Controller
             return response()->json([
                 'message' => 'Gagal menyetujui: sudah ada reservasi lain yang disetujui pada jadwal yang bertabrakan.',
             ], 422);
+        }
+
+        // Pastikan unit komputer pada detail reservasi tidak bentrok dengan reservasi approved lain
+        $computerIds = $reservation->details->pluck('lab_computer_id')->filter()->unique();
+        foreach ($computerIds as $compId) {
+            if ($this->hasComputerConflict(
+                (int) $compId,
+                (string) $reservation->tanggal_pakai,
+                (string) $reservation->jam_mulai,
+                (string) $reservation->jam_selesai,
+                $reservation->id
+            )) {
+                return response()->json([
+                    'message' => "Gagal menyetujui: Komputer ID {$compId} sudah dipakai pada reservasi lain yang disetujui di jadwal tersebut.",
+                ], 422);
+            }
         }
 
         $reservation->update([
@@ -246,6 +270,22 @@ class ReservationController extends Controller
             ->whereDate('tanggal_pakai', $tanggalPakai)
             ->where('jam_mulai', '<', $jamSelesai)
             ->where('jam_selesai', '>', $jamMulai)
+            ->exists();
+    }
+
+    private function hasComputerConflict(
+        int $computerId,
+        string $tanggalPakai,
+        string $jamMulai,
+        string $jamSelesai,
+        ?int $ignoreReservationId = null
+    ): bool {
+        return Reservation::whereIn('status', ['pending', 'approved'])
+            ->when($ignoreReservationId !== null, fn ($q) => $q->where('id', '!=', $ignoreReservationId))
+            ->whereDate('tanggal_pakai', $tanggalPakai)
+            ->where('jam_mulai', '<', $jamSelesai)
+            ->where('jam_selesai', '>', $jamMulai)
+            ->whereHas('details', fn ($q) => $q->where('lab_computer_id', $computerId))
             ->exists();
     }
 }
