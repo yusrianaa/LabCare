@@ -28,13 +28,13 @@ Route::middleware('auth:sanctum')->group(function () {
 
         Route::get('jadwal-penggunaan/riwayat', [JadwalPenggunaanController::class, 'history']);
         Route::get('jadwal-penggunaan', [JadwalPenggunaanController::class, 'index']);
-        Route::get('jadwal-penggunaan/{jadwal_penggunaan}', [JadwalPenggunaanController::class, 'show']);
+        Route::get('jadwal-penggunaan/{usage_schedule}', [JadwalPenggunaanController::class, 'show']);
 
         Route::get('laboratorium', [LaboratoriumController::class, 'index']);
-        Route::get('laboratorium/{laboratorium}', [LaboratoriumController::class, 'show']);
+        Route::get('laboratorium/{laboratory}', [LaboratoriumController::class, 'show']);
 
         Route::get('komputer', [KomputerController::class, 'index']);
-        Route::get('komputer/{komputer}', [KomputerController::class, 'show']);
+        Route::get('komputer/{computer}', [KomputerController::class, 'show']);
 
         Route::get('labs', [LabController::class, 'index']);
         Route::get('labs/{lab}', [LabController::class, 'show']);
@@ -58,12 +58,12 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::patch('reservations/{id}/reject', [ReservationController::class, 'reject']);
         Route::patch('reservations/{id}/complete', [ReservationController::class, 'complete']);
 
-        Route::match(['put', 'patch'], 'jadwal-penggunaan/{jadwal_penggunaan}', [JadwalPenggunaanController::class, 'update']);
-        Route::delete('jadwal-penggunaan/{jadwal_penggunaan}', [JadwalPenggunaanController::class, 'destroy']);
+        Route::match(['put', 'patch'], 'jadwal-penggunaan/{usage_schedule}', [JadwalPenggunaanController::class, 'update']);
+        Route::delete('jadwal-penggunaan/{usage_schedule}', [JadwalPenggunaanController::class, 'destroy']);
 
         Route::post('komputer', [KomputerController::class, 'store']);
-        Route::match(['put', 'patch'], 'komputer/{komputer}', [KomputerController::class, 'update']);
-        Route::delete('komputer/{komputer}', [KomputerController::class, 'destroy']);
+        Route::match(['put', 'patch'], 'komputer/{computer}', [KomputerController::class, 'update']);
+        Route::delete('komputer/{computer}', [KomputerController::class, 'destroy']);
 
         Route::post('lab-computers', [LabComputerController::class, 'store']);
         Route::match(['put', 'patch'], 'lab-computers/{lab_computer}', [LabComputerController::class, 'update']);
@@ -77,8 +77,8 @@ Route::middleware('auth:sanctum')->group(function () {
     // Manajemen master laboratorium (khusus admin)
     Route::middleware('role:admin')->group(function () {
         Route::post('laboratorium', [LaboratoriumController::class, 'store']);
-        Route::match(['put', 'patch'], 'laboratorium/{laboratorium}', [LaboratoriumController::class, 'update']);
-        Route::delete('laboratorium/{laboratorium}', [LaboratoriumController::class, 'destroy']);
+        Route::match(['put', 'patch'], 'laboratorium/{laboratory}', [LaboratoriumController::class, 'update']);
+        Route::delete('laboratorium/{laboratory}', [LaboratoriumController::class, 'destroy']);
 
         Route::post('labs', [LabController::class, 'store']);
         Route::match(['put', 'patch'], 'labs/{lab}', [LabController::class, 'update']);

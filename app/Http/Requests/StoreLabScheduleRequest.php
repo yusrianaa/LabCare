@@ -2,8 +2,8 @@
 
 namespace App\Http\Requests;
 
-use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class StoreLabScheduleRequest extends FormRequest
 {
@@ -15,13 +15,12 @@ class StoreLabScheduleRequest extends FormRequest
     public function rules(): array
     {
         return [
-        'laboratorium_id' => ['required', 'integer', 'exists:laboratorium,id'],
-        'user_id' => ['required', 'integer', 'exists:users,id'],
-        'tanggal_penggunaan' => ['required', 'date'],
-        'waktu_mulai' => ['required', 'date_format:H:i'],
-        'waktu_selesai' => ['required', 'date_format:H:i', 'after:waktu_mulai'],
-        'keperluan' => ['required', 'string', 'max:255'],
-        'status' => ['nullable', 'string', 'max:50'],
+            'lab_id' => ['required', 'integer', 'exists:laboratorium,id'],
+            'hari' => ['required', Rule::in(['senin', 'selasa', 'rabu', 'kamis', 'jumat', 'sabtu'])],
+            'jam_mulai' => ['required', 'date_format:H:i'],
+            'jam_selesai' => ['required', 'date_format:H:i', 'after:jam_mulai'],
+            'kegiatan' => ['required', 'string', 'max:150'],
+            'penanggung_jawab' => ['nullable', 'string', 'max:100'],
         ];
     }
 }

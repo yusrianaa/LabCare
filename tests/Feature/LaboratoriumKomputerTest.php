@@ -2,7 +2,8 @@
 
 namespace Tests\Feature;
 
-use App\Models\Laboratorium;
+use App\Models\Laboratory;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -12,6 +13,8 @@ class LaboratoriumKomputerTest extends TestCase
 
     public function test_laboratorium_crud_api(): void
     {
+        $this->actingAs(User::factory()->create(['role' => 'admin']), 'sanctum');
+
         $create = $this->postJson('/api/laboratorium', [
             'nama_laboratorium' => 'Laboratorium Jaringan',
             'lokasi' => 'Gedung A',
@@ -21,7 +24,7 @@ class LaboratoriumKomputerTest extends TestCase
         $create->assertCreated()
             ->assertJsonPath('nama_laboratorium', 'Laboratorium Jaringan');
 
-        $laboratorium = Laboratorium::firstOrFail();
+        $laboratorium = Laboratory::firstOrFail();
 
         $this->getJson("/api/laboratorium/{$laboratorium->id}")
             ->assertOk()
@@ -37,7 +40,9 @@ class LaboratoriumKomputerTest extends TestCase
 
     public function test_komputer_crud_relationship_and_validation(): void
     {
-        $laboratorium = Laboratorium::create([
+        $this->actingAs(User::factory()->create(['role' => 'admin']), 'sanctum');
+
+        $laboratorium = Laboratory::create([
             'nama_laboratorium' => 'Laboratorium RPL',
             'lokasi' => 'Gedung C',
             'kapasitas' => 20,

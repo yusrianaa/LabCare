@@ -50,9 +50,21 @@ class User extends Authenticatable
         ];
     }
 
-    public function jadwalPenggunaan(): HasMany
+    public function usageSchedules(): HasMany
     {
-        return $this->hasMany(JadwalPenggunaan::class, 'user_id');
+        return $this->hasMany(UsageSchedule::class, 'user_id');
+    }
+
+    public function toArray(): array
+    {
+        $attributes = parent::toArray();
+
+        if (array_key_exists('usage_schedules', $attributes)) {
+            $attributes['jadwal_penggunaan'] = $attributes['usage_schedules'];
+            unset($attributes['usage_schedules']);
+        }
+
+        return $attributes;
     }
 
     public function reservations(): HasMany

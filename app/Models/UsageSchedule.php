@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-class JadwalPenggunaan extends Model
+class UsageSchedule extends Model
 {
     use HasFactory;
 
@@ -35,13 +35,30 @@ class JadwalPenggunaan extends Model
         ];
     }
 
-    public function laboratorium(): BelongsTo
+    public function laboratory(): BelongsTo
     {
-        return $this->belongsTo(Laboratorium::class, 'laboratorium_id');
+        return $this->belongsTo(Laboratory::class, 'laboratorium_id');
     }
 
-    public function pengguna(): BelongsTo
+    public function user(): BelongsTo
     {
         return $this->belongsTo(User::class, 'user_id');
+    }
+
+    public function toArray(): array
+    {
+        $attributes = parent::toArray();
+
+        foreach ([
+            'laboratory' => 'laboratorium',
+            'user' => 'pengguna',
+        ] as $relation => $legacyName) {
+            if (array_key_exists($relation, $attributes)) {
+                $attributes[$legacyName] = $attributes[$relation];
+                unset($attributes[$relation]);
+            }
+        }
+
+        return $attributes;
     }
 }
