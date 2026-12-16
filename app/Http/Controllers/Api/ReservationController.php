@@ -14,6 +14,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
+use Illuminate\Http\Exceptions\HttpResponseException;
 
 class ReservationController extends Controller
 {
@@ -69,6 +70,12 @@ class ReservationController extends Controller
                 ->lockForUpdate()
                 ->firstOrFail();
 
+            if ($laboratory->status !== 'aktif') {
+                throw new HttpResponseException(response()->json([
+                    'message' => 'Laboratorium tidak aktif dan tidak dapat menerima reservasi.',
+                ], 409));
+            }
+
             if ($validated['jumlah_peserta'] > $laboratory->kapasitas) {
                 throw ValidationException::withMessages([
                     'jumlah_peserta' => ["Jumlah peserta ({$validated['jumlah_peserta']}) melebihi kapasitas laboratorium ({$laboratory->kapasitas})."],
@@ -81,9 +88,12 @@ class ReservationController extends Controller
                 $validated['jam_mulai'],
                 $validated['jam_selesai']
             )) {
-                throw ValidationException::withMessages([
-                    'jam_mulai' => ['Laboratorium sudah dipesan atau sedang diajukan pada tanggal dan rentang jam tersebut.'],
-                ]);
+                throw new HttpResponseException(response()->json([
+                    'message' => 'Laboratorium sudah dipesan atau sedang diajukan pada tanggal dan rentang jam tersebut.',
+                    'errors' => [
+                        'jam_mulai' => ['Laboratorium sudah dipesan atau sedang diajukan pada tanggal dan rentang jam tersebut.'],
+                    ],
+                ], 409));
             }
 
             if ($this->hasUsageScheduleConflict(
@@ -92,9 +102,12 @@ class ReservationController extends Controller
                 $validated['jam_mulai'],
                 $validated['jam_selesai']
             )) {
-                throw ValidationException::withMessages([
-                    'jam_mulai' => ['Laboratorium sudah memiliki jadwal penggunaan pada tanggal dan rentang jam tersebut.'],
-                ]);
+                throw new HttpResponseException(response()->json([
+                    'message' => 'Laboratorium sudah memiliki jadwal penggunaan pada tanggal dan rentang jam tersebut.',
+                    'errors' => [
+                        'jam_mulai' => ['Laboratorium sudah memiliki jadwal penggunaan pada tanggal dan rentang jam tersebut.'],
+                    ],
+                ], 409));
             }
 
             if (LabSchedule::conflictsWith(
@@ -103,9 +116,12 @@ class ReservationController extends Controller
                 $validated['jam_mulai'],
                 $validated['jam_selesai']
             )) {
-                throw ValidationException::withMessages([
-                    'jam_mulai' => ['Waktu reservasi bertabrakan dengan jadwal mingguan laboratorium.'],
-                ]);
+                throw new HttpResponseException(response()->json([
+                    'message' => 'Waktu reservasi bertabrakan dengan jadwal mingguan laboratorium.',
+                    'errors' => [
+                        'jam_mulai' => ['Waktu reservasi bertabrakan dengan jadwal mingguan laboratorium.'],
+                    ],
+                ], 409));
             }
 
             $computerIds = collect($computersInput)->pluck('lab_computer_id')->all();
@@ -143,9 +159,12 @@ class ReservationController extends Controller
                     $validated['jam_mulai'],
                     $validated['jam_selesai']
                 )) {
-                    throw ValidationException::withMessages([
-                        'computers' => ["Komputer ID {$computerId} sudah dipesan pada tanggal dan jam tersebut."],
-                    ]);
+                    throw new HttpResponseException(response()->json([
+                        'message' => "Komputer ID {$computerId} sudah dipesan pada tanggal dan jam tersebut.",
+                        'errors' => [
+                            'computers' => ["Komputer ID {$computerId} sudah dipesan pada tanggal dan jam tersebut."],
+                        ],
+                    ], 409));
                 }
             }
 
@@ -200,7 +219,7 @@ class ReservationController extends Controller
             )) {
                 return response()->json([
                     'message' => 'Gagal menyetujui: sudah ada reservasi lain pada jadwal yang bertabrakan.',
-                ], 422);
+                ], 409);
             }
 
             if ($this->hasUsageScheduleConflict(
@@ -211,7 +230,7 @@ class ReservationController extends Controller
             )) {
                 return response()->json([
                     'message' => 'Gagal menyetujui: sudah ada jadwal penggunaan lain pada jadwal yang bertabrakan.',
-                ], 422);
+                ], 409);
             }
 
             if (LabSchedule::conflictsWith(
@@ -222,7 +241,7 @@ class ReservationController extends Controller
             )) {
                 return response()->json([
                     'message' => 'Gagal menyetujui: waktu reservasi bertabrakan dengan jadwal mingguan laboratorium.',
-                ], 422);
+                ], 409);
             }
 
             foreach ($reservation->details as $detail) {

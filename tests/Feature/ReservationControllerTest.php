@@ -29,8 +29,76 @@ class ReservationControllerTest extends TestCase
             ->assertJsonPath('data.user.id', $owner->id);
 
         $this->postJson('/api/reservations', $payload)
-            ->assertUnprocessable()
+            ->assertConflict()
             ->assertJsonValidationErrors('jam_mulai');
+    }
+
+    public function test_protected_reservation_routes_require_authentication(): void
+    {
+        $laboratory = $this->createLaboratory();
+
+        $this->postJson('/api/reservations', $this->reservationPayload($laboratory, 1))
+            ->assertUnauthorized();
+
+        $this->getJson('/api/reservations')
+            ->assertUnauthorized();
+    }
+
+    public function test_student_cannot_approve_reservation(): void
+    {
+        $student = User::factory()->create(['role' => 'mahasiswa']);
+        $laboratory = $this->createLaboratory();
+        $reservation = $this->createReservation($student, $laboratory, '09:00', '10:00');
+
+        $this->actingAs($student, 'sanctum')
+            ->patchJson("/api/reservations/{$reservation->id}/approve")
+            ->assertForbidden();
+    }
+
+    public function test_inactive_laboratory_rejects_reservation(): void
+    {
+        $student = User::factory()->create(['role' => 'mahasiswa']);
+        $laboratory = Laboratory::create([
+            'nama_laboratorium' => 'Lab Nonaktif',
+            'kapasitas' => 20,
+            'status' => 'nonaktif',
+        ]);
+
+        $this->actingAs($student, 'sanctum')
+            ->postJson('/api/reservations', $this->reservationPayload($laboratory, $student->id))
+            ->assertConflict()
+            ->assertJsonPath('message', 'Laboratorium tidak aktif dan tidak dapat menerima reservasi.');
+    }
+
+    public function test_reservation_interval_boundaries(): void
+    {
+        $student = User::factory()->create(['role' => 'mahasiswa']);
+        $laboratory = $this->createLaboratory();
+        $this->createReservation($student, $laboratory, '09:00', '10:00');
+
+        $this->actingAs($student, 'sanctum');
+
+        $this->postJson('/api/reservations', [
+            ...$this->reservationPayload($laboratory, $student->id),
+            'jam_mulai' => '09:59',
+            'jam_selesai' => '11:00',
+        ])->assertConflict();
+
+        $this->postJson('/api/reservations', [
+            ...$this->reservationPayload($laboratory, $student->id),
+            'jam_mulai' => '10:00',
+            'jam_selesai' => '11:00',
+        ])->assertCreated();
+
+        Reservation::where('jam_mulai', '10:00')
+            ->where('jam_selesai', '11:00')
+            ->delete();
+
+        $this->postJson('/api/reservations', [
+            ...$this->reservationPayload($laboratory, $student->id),
+            'jam_mulai' => '10:01',
+            'jam_selesai' => '11:00',
+        ])->assertCreated();
     }
 
     public function test_users_only_see_their_reservations_while_staff_can_see_all(): void
@@ -73,7 +141,7 @@ class ReservationControllerTest extends TestCase
 
         $overlapping = $this->createReservation($requester, $laboratory, '09:30', '10:30');
         $this->patchJson("/api/reservations/{$overlapping->id}/approve")
-            ->assertUnprocessable();
+            ->assertConflict();
 
         $this->patchJson("/api/reservations/{$rejectable->id}/reject", ['approved_by' => $otherUser->id])
             ->assertOk()
@@ -103,7 +171,7 @@ class ReservationControllerTest extends TestCase
                 'jam_mulai' => '09:30',
                 'jam_selesai' => '10:30',
             ])
-            ->assertUnprocessable()
+            ->assertConflict()
             ->assertJsonValidationErrors('jam_mulai');
 
         $this->createReservation($user, $laboratory, '12:00', '13:00');
@@ -115,7 +183,7 @@ class ReservationControllerTest extends TestCase
             'waktu_selesai' => '13:30',
             'keperluan' => 'Praktikum',
         ])
-            ->assertUnprocessable()
+            ->assertConflict()
             ->assertJsonValidationErrors('waktu_mulai');
     }
 
@@ -141,7 +209,7 @@ class ReservationControllerTest extends TestCase
                 'jam_mulai' => '10:00',
                 'jam_selesai' => '12:00',
             ])
-            ->assertUnprocessable()
+            ->assertConflict()
             ->assertJsonValidationErrors('jam_mulai');
 
         $this->postJson('/api/reservations', [
@@ -164,7 +232,7 @@ class ReservationControllerTest extends TestCase
 
         $this->actingAs($staff, 'sanctum')
             ->patchJson("/api/reservations/{$pendingReservation->id}/approve")
-            ->assertUnprocessable();
+            ->assertConflict();
     }
 
     private function createLaboratory(): Laboratory

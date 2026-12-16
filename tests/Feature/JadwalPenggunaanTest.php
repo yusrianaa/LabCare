@@ -79,7 +79,7 @@ class JadwalPenggunaanTest extends TestCase
             ...$data,
             'waktu_mulai' => '10:30',
             'waktu_selesai' => '12:00',
-        ])->assertUnprocessable()
+        ])->assertConflict()
             ->assertJsonValidationErrors('waktu_mulai');
 
         $this->postJson('/api/jadwal-penggunaan', [
@@ -180,7 +180,7 @@ class JadwalPenggunaanTest extends TestCase
             'waktu_selesai' => '12:00',
             'keperluan' => 'Praktikum tambahan',
         ])
-            ->assertUnprocessable()
+            ->assertConflict()
             ->assertJsonValidationErrors('waktu_mulai');
 
         $rejectedSchedule = UsageSchedule::create([
@@ -198,7 +198,7 @@ class JadwalPenggunaanTest extends TestCase
             ->patchJson("/api/jadwal-penggunaan/{$rejectedSchedule->id}", [
                 'status' => 'disetujui',
             ])
-            ->assertUnprocessable()
+            ->assertConflict()
             ->assertJsonValidationErrors('waktu_mulai');
 
         $this->assertDatabaseHas('jadwal_penggunaan', [

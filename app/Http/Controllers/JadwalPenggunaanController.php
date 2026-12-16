@@ -14,6 +14,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
+use Illuminate\Http\Exceptions\HttpResponseException;
 
 class JadwalPenggunaanController extends Controller
 {
@@ -236,9 +237,12 @@ class JadwalPenggunaanController extends Controller
         }
 
         if ($conflict) {
-            throw ValidationException::withMessages([
-                'waktu_mulai' => ['Jadwal penggunaan laboratorium bertabrakan dengan jadwal lain.'],
-            ]);
+            throw new HttpResponseException(response()->json([
+                'message' => 'Jadwal penggunaan laboratorium bertabrakan dengan jadwal lain.',
+                'errors' => [
+                    'waktu_mulai' => ['Jadwal penggunaan laboratorium bertabrakan dengan jadwal lain.'],
+                ],
+            ], 409));
         }
     }
 

@@ -109,7 +109,7 @@ class LabScheduleControllerTest extends TestCase
             'jam_selesai' => '12:00',
             'kegiatan' => 'Praktikum bertabrakan',
         ])
-            ->assertUnprocessable()
+            ->assertConflict()
             ->assertJsonValidationErrors('jam_mulai');
 
         $this->postJson('/api/lab-schedules', [
@@ -158,7 +158,7 @@ class LabScheduleControllerTest extends TestCase
             'jam_selesai' => '10:30',
             'kegiatan' => 'Jadwal bentrok reservasi',
         ])
-            ->assertUnprocessable()
+            ->assertConflict()
             ->assertJsonValidationErrors('jam_mulai');
 
         $this->postJson('/api/lab-schedules', [
@@ -168,7 +168,7 @@ class LabScheduleControllerTest extends TestCase
             'jam_selesai' => '12:30',
             'kegiatan' => 'Jadwal bentrok penggunaan',
         ])
-            ->assertUnprocessable()
+            ->assertConflict()
             ->assertJsonValidationErrors('jam_mulai');
     }
 
@@ -201,7 +201,7 @@ class LabScheduleControllerTest extends TestCase
         $this->patchJson("/api/lab-schedules/{$schedule->id}", [
             'jam_selesai' => '10:30',
         ])
-            ->assertUnprocessable()
+            ->assertConflict()
             ->assertJsonValidationErrors('jam_mulai');
 
         $this->assertDatabaseHas('lab_schedules', [

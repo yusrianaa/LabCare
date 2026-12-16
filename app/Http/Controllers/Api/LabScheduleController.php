@@ -13,6 +13,7 @@ use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
+use Illuminate\Http\Exceptions\HttpResponseException;
 
 class LabScheduleController extends Controller
 {
@@ -204,9 +205,12 @@ class LabScheduleController extends Controller
         }
 
         if ($conflict) {
-            throw ValidationException::withMessages([
-                'jam_mulai' => ['Jadwal mingguan berbenturan dengan jadwal lain di laboratorium.'],
-            ]);
+            throw new HttpResponseException(response()->json([
+                'message' => 'Jadwal mingguan berbenturan dengan jadwal lain di laboratorium.',
+                'errors' => [
+                    'jam_mulai' => ['Jadwal mingguan berbenturan dengan jadwal lain di laboratorium.'],
+                ],
+            ], 409));
         }
     }
 }
