@@ -84,14 +84,26 @@ function getRoleLabel(role) {
 function renderUser() {
     const user = getUser();
     const summary = document.querySelector('#user-summary');
+    const avatar = document.querySelector('#user-avatar');
     const logoutButton = document.querySelector('#logout-button');
 
     if (!user) {
         summary.hidden = true;
+        avatar.hidden = true;
         logoutButton.hidden = true;
         return;
     }
 
+    const initials = user.name
+        .split(/\s+/)
+        .filter(Boolean)
+        .slice(0, 2)
+        .map((part) => part[0])
+        .join('')
+        .toUpperCase();
+
+    avatar.textContent = initials || 'U';
+    avatar.hidden = false;
     summary.innerHTML = `
         <strong>${escapeHtml(user.name)}</strong>
         <span>${escapeHtml(getRoleLabel(user.role))}</span>
@@ -141,6 +153,7 @@ async function logout() {
 
 function showLoginState() {
     const loggedIn = Boolean(getToken() && getUser());
+    document.body.dataset.auth = loggedIn ? 'authenticated' : 'guest';
     document.querySelector('#login-view').hidden = loggedIn;
     document.querySelector('#app-view').hidden = !loggedIn;
     renderUser();
@@ -255,6 +268,46 @@ async function loadReservations() {
         showToast(validationMessage(error), 'error');
     } finally {
         setLoading('#reservation-loading', false);
+    }
+}
+
+async function loadSchedules() {
+    setLoading('#schedule-loading', true);
+    try {
+        const response = await api('get', '/api/jadwal-penggunaan');
+        const schedules = response.data.data || [];
+        const body = document.querySelector('#schedule-table-body');
+        const empty = document.querySelector('#schedule-empty');
+
+        empty.hidden = schedules.length > 0;
+        body.innerHTML = schedules.map((item) => {
+            const laboratory = item.laboratorium || item.laboratory || {};
+            const user = item.pengguna || item.user || {};
+            const statusLabels = {
+                menunggu: 'Menunggu',
+                disetujui: 'Disetujui',
+                ditolak: 'Ditolak',
+                selesai: 'Selesai',
+                dibatalkan: 'Dibatalkan',
+            };
+
+            return `
+                <tr>
+                    <td>${escapeHtml(item.tanggal_penggunaan || '-')}</td>
+                    <td>${escapeHtml(item.waktu_mulai || '-')}–${escapeHtml(item.waktu_selesai || '-')}</td>
+                    <td>${escapeHtml(laboratory.nama_laboratorium || laboratory.nama_lab || '-')}</td>
+                    <td>${escapeHtml(item.keperluan || '-')}</td>
+                    <td>${escapeHtml(user.name || '-')}</td>
+                    <td><span class="status">${escapeHtml(statusLabels[item.status] || item.status || '-')}</span></td>
+                </tr>
+            `;
+        }).join('');
+    } catch (error) {
+        document.querySelector('#schedule-empty').hidden = false;
+        document.querySelector('#schedule-empty').textContent = 'Jadwal penggunaan tidak dapat dimuat.';
+        showToast(validationMessage(error), 'error');
+    } finally {
+        setLoading('#schedule-loading', false);
     }
 }
 
@@ -387,7 +440,7 @@ async function loadComputers() {
 }
 
 async function loadAll() {
-    await Promise.all([loadDashboard(), loadLaboratories(), loadComputers(), loadReservations()]);
+    await Promise.all([loadDashboard(), loadLaboratories(), loadComputers(), loadSchedules(), loadReservations()]);
     applyRoleControls();
 }
 
@@ -563,6 +616,20 @@ function activateTab(tabName) {
         panel.hidden = true;
     });
     document.querySelector(`#${tabName === 'dashboard' ? 'dashboard' : tabName}-panel`).hidden = false;
+
+    const tabContent = {
+        dashboard: ['Dashboard', 'Dashboard Laboratorium', 'Ringkasan operasional laboratorium dan penggunaan perangkat.'],
+        laboratories: ['Laboratorium', 'Data Laboratorium', 'Kelola informasi laboratorium, lokasi, kapasitas, dan status.'],
+        computers: ['Komputer', 'Data Komputer', 'Pantau perangkat, kondisi, dan penempatan komputer laboratorium.'],
+        schedules: ['Jadwal Penggunaan', 'Jadwal Penggunaan', 'Lihat jadwal dan riwayat penggunaan laboratorium.'],
+        reservations: ['Reservasi', 'Manajemen Reservasi', 'Ajukan dan kelola pemesanan penggunaan laboratorium.'],
+    }[tabName];
+
+    if (tabContent) {
+        document.querySelector('#breadcrumb-current').textContent = tabContent[0];
+        document.querySelector('#page-title').textContent = tabContent[1];
+        document.querySelector('#page-description').textContent = tabContent[2];
+    }
 }
 
 function bindEvents() {

@@ -9,16 +9,52 @@
     @endif
 </head>
 <body>
-    <header class="topbar">
+    <aside class="topbar app-sidebar">
         <a class="brand" href="/" aria-label="LabCare dashboard">
             <span class="brand-mark">LC</span>
-            <span>LabCare</span>
+            <span class="brand-text">
+                <strong>LabCare</strong>
+                <small>Portal Laboratorium</small>
+            </span>
         </a>
-        <div class="topbar-actions">
+
+        <nav class="sidebar-nav" aria-label="Navigasi utama">
+            <span class="sidebar-section-label">Menu Utama</span>
+            <button class="sidebar-link tab is-active" type="button" data-tab="dashboard">
+                <span class="sidebar-icon" aria-hidden="true">▦</span>
+                <span>Dashboard</span>
+            </button>
+
+            <span class="sidebar-section-label">Operasional</span>
+            <button class="sidebar-link tab" type="button" data-tab="laboratories">
+                <span class="sidebar-icon" aria-hidden="true">▤</span>
+                <span>Laboratorium</span>
+            </button>
+            <button class="sidebar-link tab" type="button" data-tab="computers">
+                <span class="sidebar-icon" aria-hidden="true">▰</span>
+                <span>Komputer</span>
+            </button>
+            <button class="sidebar-link tab" type="button" data-tab="schedules">
+                <span class="sidebar-icon" aria-hidden="true">◷</span>
+                <span>Jadwal Penggunaan</span>
+            </button>
+
+            <span class="sidebar-section-label">Transaksi</span>
+            <button class="sidebar-link tab" type="button" data-tab="reservations">
+                <span class="sidebar-icon" aria-hidden="true">▧</span>
+                <span>Reservasi</span>
+            </button>
+        </nav>
+
+        <div class="sidebar-user">
+            <span id="user-avatar" class="sidebar-avatar" hidden></span>
             <div id="user-summary" class="user-summary" hidden></div>
-            <button id="logout-button" class="button button-ghost" type="button" hidden>Keluar</button>
+            <button id="logout-button" class="sidebar-logout" type="button" hidden aria-label="Keluar">
+                <span aria-hidden="true">↪</span>
+                <span>Keluar</span>
+            </button>
         </div>
-    </header>
+    </aside>
 
     <main class="app-shell">
         @yield('content')
