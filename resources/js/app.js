@@ -179,6 +179,7 @@ async function loadLaboratories() {
         laboratories = response.data;
         renderLaboratories();
         populateReservationLabs();
+        populateReservationComputers(document.querySelector('#reservation-lab')?.value || '');
     } catch (error) {
         laboratories = [];
         renderLaboratories();
@@ -205,6 +206,31 @@ function populateReservationLabs() {
     if (selectedLab) select.value = selectedLab;
 }
 
+function populateReservationComputers(labId = '') {
+    const container = document.querySelector('#reservation-computer-list');
+    if (!container) return;
+
+    if (!labId) {
+        container.innerHTML = 'Pilih laboratorium untuk memuat komputer.';
+        return;
+    }
+
+    const available = computers.filter((item) =>
+        Number(item.laboratorium_id || item.lab_id) === Number(labId)
+        && !['rusak', 'perbaikan'].includes(item.kondisi)
+    );
+
+    container.innerHTML = available.length
+        ? available.map((item) => `
+            <label>
+                <input type="checkbox" name="reservation-computer" value="${item.id}">
+                ${escapeHtml(item.kode_komputer || item.nomor_unit)}
+                ${escapeHtml(item.nama_komputer ? ` - ${item.nama_komputer}` : '')}
+            </label>
+        `).join('')
+        : 'Tidak ada komputer tersedia pada laboratorium ini.';
+}
+
 async function loadReservations() {
     setLoading('#reservation-loading', true);
     try {
@@ -223,6 +249,14 @@ async function loadReservations() {
 function renderReservations() {
     const body = document.querySelector('#reservation-table-body');
     const empty = document.querySelector('#reservation-empty');
+    const role = getUser()?.role;
+    const canManage = ['admin', 'petugas_lab'].includes(role);
+    const statusLabels = {
+        pending: 'Menunggu',
+        approved: 'Disetujui',
+        rejected: 'Ditolak',
+        completed: 'Selesai',
+    };
 
     empty.hidden = reservations.length !== 0;
     body.innerHTML = reservations.map((item) => `
@@ -231,9 +265,55 @@ function renderReservations() {
             <td>${escapeHtml(item.jam_mulai)}-${escapeHtml(item.jam_selesai)}</td>
             <td>${escapeHtml(item.lab?.nama_laboratorium || item.lab?.nama_lab || '-')}</td>
             <td>${escapeHtml(item.keperluan)}</td>
-            <td><span class="status">${escapeHtml(item.status)}</span></td>
+            <td><span class="status">${escapeHtml(statusLabels[item.status] || item.status)}</span></td>
+            <td class="actions-column">
+                <button class="table-action" type="button" data-reservation-detail="${item.id}">Detail</button>
+                ${canManage && item.status === 'pending' ? `
+                    <button class="table-action" type="button" data-reservation-approve="${item.id}">Setujui</button>
+                    <button class="table-action table-action-danger" type="button" data-reservation-reject="${item.id}">Tolak</button>
+                ` : ''}
+            </td>
         </tr>
     `).join('');
+}
+
+async function openReservationDetail(id) {
+    const content = document.querySelector('#reservation-detail-content');
+    content.innerHTML = 'Memuat detail...';
+    document.querySelector('#reservation-detail-dialog').showModal();
+
+    try {
+        const response = await api('get', `/api/reservations/${id}`);
+        const item = response.data.data;
+        const computersText = (item.details || []).map((detail) =>
+            detail.lab_computer?.kode_komputer || detail.lab_computer?.nomor_unit || detail.lab_computer_id
+        ).join(', ') || '-';
+        content.innerHTML = `
+            <dl class="detail-list">
+                <dt>Pemohon</dt><dd>${escapeHtml(item.user?.name || '-')}</dd>
+                <dt>Laboratorium</dt><dd>${escapeHtml(item.lab?.nama_laboratorium || item.lab?.nama_lab || '-')}</dd>
+                <dt>Tanggal</dt><dd>${escapeHtml(item.tanggal_pakai || '-')}</dd>
+                <dt>Jam</dt><dd>${escapeHtml(item.jam_mulai)}-${escapeHtml(item.jam_selesai)}</dd>
+                <dt>Keperluan</dt><dd>${escapeHtml(item.keperluan || '-')}</dd>
+                <dt>Komputer</dt><dd>${escapeHtml(computersText)}</dd>
+                <dt>Status</dt><dd>${escapeHtml(item.status || '-')}</dd>
+            </dl>
+        `;
+    } catch (error) {
+        content.innerHTML = escapeHtml(validationMessage(error));
+    }
+}
+
+async function changeReservationStatus(id, action) {
+    if (action === 'reject' && !window.confirm('Yakin ingin menolak reservasi ini?')) return;
+
+    try {
+        await api('patch', `/api/reservations/${id}/${action}`);
+        showToast(action === 'approve' ? 'Reservasi berhasil disetujui.' : 'Reservasi berhasil ditolak.');
+        await loadReservations();
+    } catch (error) {
+        showToast(validationMessage(error), 'error');
+    }
 }
 
 async function submitReservation(event) {
@@ -249,6 +329,8 @@ async function submitReservation(event) {
         keperluan: document.querySelector('#reservation-purpose').value.trim(),
         jumlah_peserta: Number(document.querySelector('#reservation-participants').value),
     };
+    payload.computers = [...document.querySelectorAll('input[name="reservation-computer"]:checked')]
+        .map((input) => ({ lab_computer_id: Number(input.value), catatan_kondisi: null }));
 
     errorElement.hidden = true;
     button.disabled = true;
@@ -259,6 +341,7 @@ async function submitReservation(event) {
         showToast('Reservasi berhasil diajukan dengan status Menunggu.');
         document.querySelector('#reservation-form').reset();
         document.querySelector('#reservation-date').value = new Date().toISOString().split('T')[0];
+        populateReservationComputers();
         await loadReservations();
     } catch (error) {
         const data = error.response?.data;
@@ -281,6 +364,7 @@ async function loadComputers() {
         const response = await api('get', '/api/komputer');
         computers = response.data;
         renderComputers();
+        populateReservationComputers(document.querySelector('#reservation-lab')?.value || '');
     } catch (error) {
         computers = [];
         renderComputers();
@@ -474,6 +558,7 @@ function bindEvents() {
     document.querySelector('#logout-button').addEventListener('click', logout);
     document.querySelector('#refresh-button').addEventListener('click', loadAll);
     document.querySelector('#reservation-form').addEventListener('submit', submitReservation);
+    document.querySelector('#reservation-lab').addEventListener('change', (event) => populateReservationComputers(event.target.value));
     document.querySelector('#reservation-date').min = new Date().toISOString().split('T')[0];
     document.querySelector('#reservation-date').value = new Date().toISOString().split('T')[0];
 
@@ -518,6 +603,15 @@ function bindEvents() {
         const deleteButton = event.target.closest('[data-delete-computer]');
         if (editButton) openComputerDialog(computers.find((item) => item.id === Number(editButton.dataset.editComputer)));
         if (deleteButton) deleteComputer(Number(deleteButton.dataset.deleteComputer));
+    });
+
+    document.querySelector('#reservation-table-body').addEventListener('click', (event) => {
+        const detailButton = event.target.closest('[data-reservation-detail]');
+        const approveButton = event.target.closest('[data-reservation-approve]');
+        const rejectButton = event.target.closest('[data-reservation-reject]');
+        if (detailButton) openReservationDetail(Number(detailButton.dataset.reservationDetail));
+        if (approveButton) changeReservationStatus(Number(approveButton.dataset.reservationApprove), 'approve');
+        if (rejectButton) changeReservationStatus(Number(rejectButton.dataset.reservationReject), 'reject');
     });
 }
 

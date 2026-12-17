@@ -513,6 +513,50 @@ td {
     grid-column: 1 / -1;
 }
 
+#reservation-computer-fieldset {
+    border: 1px solid #dfe6ef;
+    border-radius: 10px;
+    padding: 12px;
+}
+
+.computer-choice-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 8px;
+    color: #697990;
+    font-size: 0.85rem;
+}
+
+.computer-choice-list label {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+}
+
+#reservation-detail-dialog {
+    padding: 22px;
+}
+
+#reservation-detail-content {
+    max-height: 60vh;
+    overflow: auto;
+}
+
+.detail-list {
+    display: grid;
+    grid-template-columns: 140px 1fr;
+    gap: 10px 16px;
+}
+
+.detail-list dt {
+    color: #78869a;
+    font-weight: 700;
+}
+
+.detail-list dd {
+    margin: 0;
+}
+
 .dialog-actions {
     justify-content: flex-end;
     gap: 8px;
