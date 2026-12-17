@@ -53,6 +53,31 @@ class ReservationControllerTest extends TestCase
         $this->actingAs($student, 'sanctum')
             ->patchJson("/api/reservations/{$reservation->id}/approve")
             ->assertForbidden();
+
+        $this->patchJson("/api/reservations/{$reservation->id}/reject")
+            ->assertForbidden();
+    }
+
+    public function test_staff_approval_persists_for_requester_after_reload(): void
+    {
+        $requester = User::factory()->create(['role' => 'mahasiswa']);
+        $staff = User::factory()->create(['role' => 'petugas_lab']);
+        $laboratory = $this->createLaboratory();
+        $reservation = $this->createReservation($requester, $laboratory, '09:00', '10:00');
+
+        $this->actingAs($staff, 'sanctum')
+            ->patchJson("/api/reservations/{$reservation->id}/approve")
+            ->assertOk()
+            ->assertJsonPath('data.status', 'approved');
+
+        $this->actingAs($requester, 'sanctum')
+            ->getJson("/api/reservations/{$reservation->id}")
+            ->assertOk()
+            ->assertJsonPath('data.status', 'approved');
+
+        $this->getJson("/api/reservations/{$reservation->id}")
+            ->assertOk()
+            ->assertJsonPath('data.status', 'approved');
     }
 
     public function test_inactive_laboratory_rejects_reservation(): void

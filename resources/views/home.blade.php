@@ -196,6 +196,12 @@
                             <option value="">Pilih laboratorium</option>
                         </select>
                     </label>
+                    <fieldset id="reservation-computer-fieldset" class="full-width">
+                        <legend>Pilih komputer</legend>
+                        <div id="reservation-computer-list" class="computer-choice-list">
+                            Pilih laboratorium untuk memuat komputer.
+                        </div>
+                    </fieldset>
                     <label>
                         Tanggal pemakaian
                         <input id="reservation-date" name="tanggal_pakai" type="date" required>
@@ -241,6 +247,7 @@
                                 <th>Laboratorium</th>
                                 <th>Keperluan</th>
                                 <th>Status</th>
+                                <th>Aksi</th>
                             </tr>
                         </thead>
                         <tbody id="reservation-table-body"></tbody>
@@ -248,6 +255,14 @@
                 </div>
             </div>
         </div>
+
+    <dialog id="reservation-detail-dialog" class="dialog">
+        <div class="dialog-heading">
+            <h2>Detail reservasi</h2>
+            <button class="icon-button" type="button" data-close-dialog="reservation-detail-dialog" aria-label="Tutup">&times;</button>
+        </div>
+        <div id="reservation-detail-content"></div>
+    </dialog>
     </section>
 
     <dialog id="laboratory-dialog" class="dialog">
