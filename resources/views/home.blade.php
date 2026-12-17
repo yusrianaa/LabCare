@@ -39,6 +39,7 @@
             <button class="tab is-active" type="button" data-tab="dashboard">Ringkasan</button>
             <button class="tab" type="button" data-tab="laboratories">Laboratorium</button>
             <button class="tab" type="button" data-tab="computers">Komputer</button>
+            <button class="tab" type="button" data-tab="reservations">Reservasi</button>
         </nav>
 
         <div id="dashboard-panel" class="tab-panel">
@@ -174,6 +175,75 @@
                             </tr>
                         </thead>
                         <tbody id="computer-table-body"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div id="reservations-panel" class="tab-panel" hidden>
+            <div class="panel">
+                <div class="panel-heading">
+                    <div>
+                        <span class="eyebrow">Pengajuan jadwal</span>
+                        <h2>Ajukan reservasi laboratorium</h2>
+                    </div>
+                </div>
+
+                <form id="reservation-form" class="form-grid" style="padding: 22px;">
+                    <label class="full-width">
+                        Laboratorium
+                        <select id="reservation-lab" name="lab_id" required>
+                            <option value="">Pilih laboratorium</option>
+                        </select>
+                    </label>
+                    <label>
+                        Tanggal pemakaian
+                        <input id="reservation-date" name="tanggal_pakai" type="date" required>
+                    </label>
+                    <label>
+                        Jumlah peserta
+                        <input id="reservation-participants" name="jumlah_peserta" type="number" min="1" value="1" required>
+                    </label>
+                    <label>
+                        Jam mulai
+                        <input id="reservation-start" name="jam_mulai" type="time" required>
+                    </label>
+                    <label>
+                        Jam selesai
+                        <input id="reservation-end" name="jam_selesai" type="time" required>
+                    </label>
+                    <label class="full-width">
+                        Keperluan
+                        <textarea id="reservation-purpose" name="keperluan" rows="3" maxlength="1000" required></textarea>
+                    </label>
+                    <p id="reservation-error" class="form-error full-width" hidden></p>
+                    <div class="full-width dialog-actions">
+                        <button id="reservation-submit" class="button button-primary" type="submit">Ajukan reservasi</button>
+                    </div>
+                </form>
+            </div>
+
+            <div class="panel">
+                <div class="panel-heading">
+                    <div>
+                        <span class="eyebrow">Riwayat pengajuan</span>
+                        <h2>Reservasi saya</h2>
+                    </div>
+                </div>
+                <div id="reservation-loading" class="inline-loading">Memuat reservasi...</div>
+                <div id="reservation-empty" class="empty-state" hidden>Belum ada reservasi.</div>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Tanggal</th>
+                                <th>Jam</th>
+                                <th>Laboratorium</th>
+                                <th>Keperluan</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="reservation-table-body"></tbody>
                     </table>
                 </div>
             </div>
