@@ -1,0 +1,14 @@
+$kind: http-request
+url: "{{base_url}}/dashboard/statistik"
+method: GET
+headers:
+  Accept: application/json
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Status 401', function () { pm.response.to.have.status(401); });
+      pm.test('Pesan Unauthenticated', function () {
+        pm.expect(pm.response.json().message).to.eql('Unauthenticated.');
+      });
+    language: text/javascript
+order: 1000

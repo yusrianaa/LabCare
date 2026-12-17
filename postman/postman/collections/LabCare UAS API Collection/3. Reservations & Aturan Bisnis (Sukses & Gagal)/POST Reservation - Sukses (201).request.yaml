@@ -1,0 +1,33 @@
+$kind: http-request
+url: "{{base_url}}/reservations"
+method: POST
+headers:
+  Accept: application/json
+  Content-Type: application/json
+  Authorization: Bearer {{token}}
+body:
+  type: text
+  content: |-
+    {
+      "user_id": 1,
+      "lab_id": {{lab_id}},
+      "tanggal_pakai": "2026-12-10",
+      "jam_mulai": "09:00",
+      "jam_selesai": "11:00",
+      "keperluan": "Praktikum Basis Data",
+      "jumlah_peserta": 20,
+      "computers": [
+        {
+          "lab_computer_id": {{computer_id}},
+          "catatan_kondisi": "Siap pakai"
+        }
+      ]
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Status 201', function () { pm.response.to.have.status(201); });
+      const json = pm.response.json();
+      if (json.data && json.data.id) { pm.collectionVariables.set('reservation_id', String(json.data.id)); }
+    language: text/javascript
+order: 1000

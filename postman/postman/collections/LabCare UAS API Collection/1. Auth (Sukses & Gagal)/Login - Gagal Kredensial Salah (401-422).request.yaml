@@ -1,0 +1,22 @@
+$kind: http-request
+name: Login - Gagal Kredensial Salah (401/422)
+url: "{{base_url}}/login"
+method: POST
+headers:
+  Accept: application/json
+  Content-Type: application/json
+body:
+  type: text
+  content: |-
+    {
+      "email": "admin@labcare.test",
+      "password": "salahpassword"
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Status 401 or 422', function () {
+        pm.expect(pm.response.code).to.be.oneOf([401, 422]);
+      });
+    language: text/javascript
+order: 4000

@@ -177,35 +177,6 @@
             </div>
         </div>
 
-        <div id="schedules-panel" class="tab-panel" hidden>
-            <div class="panel">
-                <div class="panel-heading panel-heading-actions">
-                    <div>
-                        <span class="eyebrow">Operasional</span>
-                        <h2>Jadwal Penggunaan</h2>
-                    </div>
-                </div>
-
-                <div id="schedule-loading" class="inline-loading">Memuat jadwal penggunaan...</div>
-                <div id="schedule-empty" class="empty-state" hidden>Belum ada jadwal penggunaan.</div>
-                <div class="table-wrap">
-                    <table>
-                        <thead>
-                            <tr>
-                                <th>Tanggal</th>
-                                <th>Waktu</th>
-                                <th>Laboratorium</th>
-                                <th>Keperluan</th>
-                                <th>Pemohon</th>
-                                <th>Status</th>
-                            </tr>
-                        </thead>
-                        <tbody id="schedule-table-body"></tbody>
-                    </table>
-                </div>
-            </div>
-        </div>
-
         <div id="reservations-panel" class="tab-panel" hidden>
             <div class="panel">
                 <div class="panel-heading">

@@ -1,0 +1,23 @@
+$kind: http-request
+url: "{{base_url}}/labs"
+method: POST
+headers:
+  Accept: application/json
+  Content-Type: application/json
+  Authorization: Bearer {{token}}
+body:
+  type: text
+  content: |-
+    {
+      "nama_laboratorium": "Lab Jaringan Uji",
+      "lokasi": "Gedung B Lt. 2",
+      "kapasitas": 30
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Status 201', function () { pm.response.to.have.status(201); });
+      const json = pm.response.json();
+      if (json.data && json.data.id) { pm.collectionVariables.set('lab_id', String(json.data.id)); }
+    language: text/javascript
+order: 2000

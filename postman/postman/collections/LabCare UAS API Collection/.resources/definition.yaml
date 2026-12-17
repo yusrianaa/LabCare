@@ -1,0 +1,34 @@
+$kind: collection
+description: ""
+variables:
+  - key: base_url
+    value: http://127.0.0.1:8000/api
+    disabled: false
+    secret: false
+  - key: token
+    value: ""
+    disabled: false
+    secret: false
+  - key: token_mahasiswa
+    value: ""
+    disabled: false
+    secret: false
+  - key: token_petugas_lab
+    value: ""
+    disabled: false
+    secret: false
+  - key: lab_id
+    value: "1"
+    disabled: false
+    secret: false
+  - key: computer_id
+    value: "1"
+    disabled: false
+    secret: false
+  - key: reservation_id
+    value: "1"
+    disabled: false
+    secret: false
+  - key: bearer_token_0c6r
+    secret: true
+    disabled: false

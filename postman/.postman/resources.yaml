@@ -1,0 +1,15 @@
+# Use this workspace to collaborate
+workspace:
+  id: 74862a47-974f-430b-8109-3130a0ac4679
+
+# Each entry here maps a local resource to one or more corresponding objects in Postman Cloud
+
+cloudResources:
+  collections:
+    ../postman/collections/LabCare UAS API Collection: 634ca933-7e1d-4dc1-b43c-078ae5f6afd4
+
+# All resources in the `postman/` folder are automatically registered in Local View.
+# Point to additional files outside the `postman/` folder to register them individually. Example:
+#localResources:
+#  collections:
+#    - ../tests/E2E Test Collection/

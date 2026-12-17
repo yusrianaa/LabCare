@@ -34,10 +34,6 @@
                 <span class="sidebar-icon" aria-hidden="true">▰</span>
                 <span>Komputer</span>
             </button>
-            <button class="sidebar-link tab" type="button" data-tab="schedules">
-                <span class="sidebar-icon" aria-hidden="true">◷</span>
-                <span>Jadwal Penggunaan</span>
-            </button>
 
             <span class="sidebar-section-label">Transaksi</span>
             <button class="sidebar-link tab" type="button" data-tab="reservations">

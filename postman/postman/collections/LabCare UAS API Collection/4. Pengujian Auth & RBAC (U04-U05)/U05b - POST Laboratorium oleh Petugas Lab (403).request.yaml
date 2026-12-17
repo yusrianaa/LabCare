@@ -1,0 +1,24 @@
+$kind: http-request
+url: "{{base_url}}/laboratorium"
+method: POST
+headers:
+  Accept: application/json
+  Content-Type: application/json
+  Authorization: Bearer {{token_petugas_lab}}
+body:
+  type: text
+  content: |-
+    {
+      "nama_laboratorium": "Lab Uji Akses",
+      "lokasi": "Lantai 2",
+      "kapasitas": 20
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Status 403', function () { pm.response.to.have.status(403); });
+      pm.test('Pesan Forbidden', function () {
+        pm.expect(pm.response.json().message).to.eql('Forbidden. Akses ditolak untuk role ini.');
+      });
+    language: text/javascript
+order: 4000

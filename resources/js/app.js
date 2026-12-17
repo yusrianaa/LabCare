@@ -271,46 +271,6 @@ async function loadReservations() {
     }
 }
 
-async function loadSchedules() {
-    setLoading('#schedule-loading', true);
-    try {
-        const response = await api('get', '/api/jadwal-penggunaan');
-        const schedules = response.data.data || [];
-        const body = document.querySelector('#schedule-table-body');
-        const empty = document.querySelector('#schedule-empty');
-
-        empty.hidden = schedules.length > 0;
-        body.innerHTML = schedules.map((item) => {
-            const laboratory = item.laboratorium || item.laboratory || {};
-            const user = item.pengguna || item.user || {};
-            const statusLabels = {
-                menunggu: 'Menunggu',
-                disetujui: 'Disetujui',
-                ditolak: 'Ditolak',
-                selesai: 'Selesai',
-                dibatalkan: 'Dibatalkan',
-            };
-
-            return `
-                <tr>
-                    <td>${escapeHtml(item.tanggal_penggunaan || '-')}</td>
-                    <td>${escapeHtml(item.waktu_mulai || '-')}–${escapeHtml(item.waktu_selesai || '-')}</td>
-                    <td>${escapeHtml(laboratory.nama_laboratorium || laboratory.nama_lab || '-')}</td>
-                    <td>${escapeHtml(item.keperluan || '-')}</td>
-                    <td>${escapeHtml(user.name || '-')}</td>
-                    <td><span class="status">${escapeHtml(statusLabels[item.status] || item.status || '-')}</span></td>
-                </tr>
-            `;
-        }).join('');
-    } catch (error) {
-        document.querySelector('#schedule-empty').hidden = false;
-        document.querySelector('#schedule-empty').textContent = 'Jadwal penggunaan tidak dapat dimuat.';
-        showToast(validationMessage(error), 'error');
-    } finally {
-        setLoading('#schedule-loading', false);
-    }
-}
-
 function renderReservations() {
     const body = document.querySelector('#reservation-table-body');
     const empty = document.querySelector('#reservation-empty');
@@ -440,7 +400,7 @@ async function loadComputers() {
 }
 
 async function loadAll() {
-    await Promise.all([loadDashboard(), loadLaboratories(), loadComputers(), loadSchedules(), loadReservations()]);
+    await Promise.all([loadDashboard(), loadLaboratories(), loadComputers(), loadReservations()]);
     applyRoleControls();
 }
 
@@ -621,7 +581,6 @@ function activateTab(tabName) {
         dashboard: ['Dashboard', 'Dashboard Laboratorium', 'Ringkasan operasional laboratorium dan penggunaan perangkat.'],
         laboratories: ['Laboratorium', 'Data Laboratorium', 'Kelola informasi laboratorium, lokasi, kapasitas, dan status.'],
         computers: ['Komputer', 'Data Komputer', 'Pantau perangkat, kondisi, dan penempatan komputer laboratorium.'],
-        schedules: ['Jadwal Penggunaan', 'Jadwal Penggunaan', 'Lihat jadwal dan riwayat penggunaan laboratorium.'],
         reservations: ['Reservasi', 'Manajemen Reservasi', 'Ajukan dan kelola pemesanan penggunaan laboratorium.'],
     }[tabName];
 

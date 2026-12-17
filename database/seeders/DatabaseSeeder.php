@@ -7,7 +7,6 @@ use App\Models\LabSchedule;
 use App\Models\Laboratory;
 use App\Models\Reservation;
 use App\Models\ReservationDetail;
-use App\Models\UsageSchedule;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
@@ -132,34 +131,6 @@ class DatabaseSeeder extends Seeder
                 [
                     'jam_selesai' => '10:30:00',
                     'penanggung_jawab' => $dosen->name,
-                ]
-            );
-
-            UsageSchedule::firstOrCreate(
-                [
-                    'laboratorium_id' => $lab1->id,
-                    'user_id' => $dosen->id,
-                    'tanggal_penggunaan' => now()->addDay()->toDateString(),
-                    'waktu_mulai' => '08:00',
-                ],
-                [
-                    'waktu_selesai' => '10:00',
-                    'keperluan' => 'Praktikum Pengembangan Web',
-                    'status' => 'disetujui',
-                ]
-            );
-
-            UsageSchedule::firstOrCreate(
-                [
-                    'laboratorium_id' => $lab2->id,
-                    'user_id' => $petugas->id,
-                    'tanggal_penggunaan' => now()->addDays(2)->toDateString(),
-                    'waktu_mulai' => '13:00',
-                ],
-                [
-                    'waktu_selesai' => '15:00',
-                    'keperluan' => 'Pemeliharaan dan pengujian jaringan',
-                    'status' => 'menunggu',
                 ]
             );
 

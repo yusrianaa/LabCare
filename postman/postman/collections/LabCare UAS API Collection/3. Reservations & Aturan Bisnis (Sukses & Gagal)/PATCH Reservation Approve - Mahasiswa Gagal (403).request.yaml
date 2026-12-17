@@ -1,0 +1,11 @@
+$kind: http-request
+url: "{{base_url}}/reservations/{{reservation_id}}/approve"
+method: PATCH
+headers:
+  Accept: application/json
+  Authorization: Bearer {{token_mahasiswa}}
+scripts:
+  - type: afterResponse
+    code: pm.test('Status 403', function () { pm.response.to.have.status(403); });
+    language: text/javascript
+order: 6000
