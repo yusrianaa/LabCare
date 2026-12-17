@@ -9,15 +9,21 @@
     @endif
 </head>
 <body>
-    <header>
-        <a href="/">LabCare</a>
-        <nav>
-            {{-- Tautan halaman ditambahkan bersama anggota lain --}}
-        </nav>
+    <header class="topbar">
+        <a class="brand" href="/" aria-label="LabCare dashboard">
+            <span class="brand-mark">LC</span>
+            <span>LabCare</span>
+        </a>
+        <div class="topbar-actions">
+            <div id="user-summary" class="user-summary" hidden></div>
+            <button id="logout-button" class="button button-ghost" type="button" hidden>Keluar</button>
+        </div>
     </header>
 
-    <main>
+    <main class="app-shell">
         @yield('content')
     </main>
+
+    <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 </body>
 </html>
