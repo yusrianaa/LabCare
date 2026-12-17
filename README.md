@@ -28,11 +28,6 @@ Aplikasi manajemen reservasi laboratorium komputer, inventaris perangkat keras, 
 | **dosen** | Tidak | Tidak | Ya | Tidak | Sesuai izin *endpoint* |
 | **mahasiswa** | Tidak | Tidak | Ya | Tidak | Sesuai izin *endpoint* |
 
-## Instalasi & Menjalankan Proyek
 
-### 1. Backend (Laravel)
 
-Masuk ke direktori proyek:
 
-```bash
-cd C:\Users\LENOVO\LabCare
