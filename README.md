@@ -1,28 +1,7 @@
-\# LabCare — Backend REST API
-
-
-
-Backend REST API untuk manajemen laboratorium, perangkat komputer laboratorium, jadwal penggunaan, dan reservasi laboratorium berbasis \*\*Laravel\*\* dengan autentikasi \*\*Laravel Sanctum\*\* dan pembatasan akses berbasis peran (\*\*RBAC\*\*).
-
-
-
-\## Arsitektur \& Fitur Utama
-
-\- \*\*Autentikasi \& Otorisasi (RBAC):\*\* Perlindungan endpoint menggunakan token Laravel Sanctum serta validasi hak akses sesuai peran pengguna (`401` jika belum terautentikasi, `403` jika peran tidak diizinkan).
-
-\- \*\*Manajemen Master Data:\*\* Pengelolaan data laboratorium (`labs`), komputer laboratorium (`lab-computers`), dan jadwal laboratorium (`lab-schedules`).
-
-\- \*\*Manajemen Reservasi \& Aturan Bisnis:\*\* Pembuatan reservasi, persetujuan (`approve`), dan penyelesaian (`complete`) dengan validasi jadwal/kapasitas, pencegahan pengisian `approved\_by` secara manual, serta konsistensi transaksi database.
-
-\- \*\*Standarisasi Respons \& Penanganan Error:\*\* Format respons JSON yang konsisten serta penanganan status HTTP yang jelas (`200`, `201`, `401`, `403`, `404`, `409`, `422`).
-
-
-
-\## Instalasi \& Menjalankan Proyek
-
-1\. Masuk ke direktori proyek:
-
-&#x20;  ```bash
-
-&#x20;  cd C:\\Users\\LENOVO\\LabCare
-
+LabCare — Sistem Manajemen Reservasi & Inventaris LaboratoriumAplikasi manajemen reservasi laboratorium komputer, inventaris perangkat keras, jadwal penggunaan, dan kontrol akses berbasis peran (Role-Based Access Control / RBAC) dengan backend Laravel REST API (Sanctum + RBAC) dan Frontend SPA JavaScript.Arsitektur & Fitur UtamaAutentikasi & Otorisasi (RBAC): Perlindungan endpoint menggunakan token Laravel Sanctum serta validasi hak akses sesuai peran pengguna (401 jika belum terautentikasi, 403 jika peran tidak diizinkan), dilengkapi penanganan otomatis sesi tidak valid (401) di frontend melalui helper api() dan fungsi clearSession() serta penyesuaian tampilan/aksi sesuai role.Manajemen Master Data & Dashboard: Pengelolaan data laboratorium (labs), komputer laboratorium (lab-computers), dan jadwal laboratorium (lab-schedules), ditambah UI dashboard statistik, pencarian/filter, tampilan kondisi loading dan empty state, serta tata letak responsif.Manajemen Reservasi & Aturan Bisnis: Pembuatan reservasi, persetujuan (approve), penolakan (reject), dan penyelesaian (complete) dengan validasi jadwal/kapasitas serta jam mulai/selesai, pencegahan pengisian approved_by secara manual, pemilihan unit komputer, persistensi status setelah halaman dimuat ulang, serta konsistensi transaksi database.Standarisasi Respons & Penanganan Error: Format respons JSON yang konsisten serta penanganan status HTTP yang jelas (200, 201, 401, 403, 404, 409, 422).Pembagian Tugas & Kontribusi Tim UASAnggotaDasar Kontribusi Milestone 1Tanggung Jawab UAS & Bukti yang DikumpulkanveritavlynnSetup Laravel/database, migration, model, seeder, .env.exampleFondasi integrasi dan rilis: menyiapkan layout/layanan pemanggilan API bersama, akun dan data uji, membantu deployment, mengukur kinerja sebelum/sesudah satu optimasi, serta mencatat pengujian pada perangkat/browser kedua dan panduan setup.zalsanauraCRUD entitas master dan dashboardDashboard dan data master: membuat UI dashboard, CRUD laboratorium/komputer, pencarian/filter, tampilan kosong/loading, dan responsif, menguji U07, serta menulis bagian laporan tentang dashboard/master data beserta screenshot.rheginamentari14-starAturan bisnis, validasi, dan transaksi reservasiPengajuan reservasi: membuat UI formulir, validasi, pesan error, dan mempertahankan isian yang benar, menguji U01–U03 (termasuk benturan jadwal dan jam selesai tidak valid), serta mencatat satu debugging aturan reservasi.tasyaa-123Alur status reservasi dan detail komputerDaftar dan proses reservasi: membuat daftar/detail, pemilihan komputer, status, serta approve/reject oleh petugas, menguji U06 dan persistensi status setelah halaman dimuat ulang, serta menulis panduan alur mahasiswa dan petugas.yusrianaaAutentikasi Sanctum/RBAC; dokumentasi dan PostmanLogin dan akses: mengintegrasikan token, tampilan berdasarkan role, dan memastikan tindakan terbatas tetap diperiksa server, menguji U04–U05 (401/403), menyusun kontrak API/Postman, mengompilasi README.md, serta mengoordinasikan slide dan demo.Hak Akses per Peran (role)RoleKelola Master Lab & JadwalKelola KomputerAjukan ReservasiApprove / Reject ReservasiAkses Dashboard StatistikadminYaYaYaYaYapetugas_labTidakYaYaYaYadosenTidakTidakYaTidakSesuai izin endpointmahasiswaTidakTidakYaTidakSesuai izin endpointInstalasi & Menjalankan Proyek1. Backend (Laravel)Masuk ke direktori proyek:cd C:\Users\LENOVO\LabCare
+Salin .env.example menjadi .env (jika belum ada) dan sesuaikan konfigurasi database:copy .env.example .env
+Instal dependensi, generate application key (jika diperlukan), lalu jalankan migrasi beserta seeder:composer install
+php artisan key:generate
+php artisan migrate --seed
+Jalankan server pengembangan lokal:php artisan serve
+(Alternatif: jalankan melalui Laragon yang mengarah ke http://127.0.0.1:8000)2. Frontend (SPA JavaScript)Buka halaman aplikasi frontend di browser atau jalankan melalui server lokal/ekstensi pengembangan.Pastikan konfigurasi base URL API mengarah ke http://127.0.0.1:8000/api (atau alamat server backend lokal yang digunakan tim).Pengujian Autentikasi (401) & RBAC (403)Koleksi pengujian Postman tersedia pada file LabCare_UAS.postman_collection-v2.json di folder 4. Pengujian Auth & RBAC (U04-U05).Kode UjiSkenarioEndpoint ContohStatusRespons HarapanU04aAkses endpoint terlindungi tanpa tokenGET /api/dashboard/statistik401{"message": "Unauthenticated."}U04bAkses endpoint dengan token tidak valid / sudah logoutGET /api/reservations401{"message": "Unauthenticated."}U05aApprove reservasi oleh role non-pengelola (mahasiswa/dosen)PATCH /api/reservations/{id}/approve403{"message": "Forbidden. Akses ditolak untuk role ini."}U05bBuat master lab oleh role non-admin (petugas_lab)POST /api/laboratorium403{"message": "Forbidden. Akses ditolak untuk role ini."}
