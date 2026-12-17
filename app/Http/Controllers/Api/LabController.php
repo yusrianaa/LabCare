@@ -5,7 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreLabRequest;
 use App\Http\Requests\UpdateLabRequest;
-use App\Models\Laboratorium;
+use App\Models\Laboratory;
 use Illuminate\Http\JsonResponse;
 
 class LabController extends Controller
@@ -15,7 +15,7 @@ class LabController extends Controller
      */
     public function index(): JsonResponse
     {
-        $labs = Laboratorium::query()->latest()->get();
+        $labs = Laboratory::query()->latest()->get();
 
         return response()->json([
             'message' => 'Daftar data lab berhasil diambil',
@@ -28,7 +28,7 @@ class LabController extends Controller
      */
     public function store(StoreLabRequest $request): JsonResponse
     {
-        $lab = Laboratorium::create($request->validated());
+        $lab = Laboratory::create($request->validated());
 
         return response()->json([
             'message' => 'Data lab berhasil ditambahkan',
@@ -41,7 +41,7 @@ class LabController extends Controller
      */
     public function show(string $id): JsonResponse
     {
-        $lab = Laboratorium::find($id);
+        $lab = Laboratory::find($id);
 
         if (! $lab) {
             return response()->json([
@@ -60,7 +60,7 @@ class LabController extends Controller
      */
     public function update(UpdateLabRequest $request, string $id): JsonResponse
     {
-        $lab = Laboratorium::find($id);
+        $lab = Laboratory::find($id);
 
         if (! $lab) {
             return response()->json([
@@ -81,7 +81,7 @@ class LabController extends Controller
      */
     public function destroy(string $id): JsonResponse
     {
-        $lab = Laboratorium::find($id);
+        $lab = Laboratory::find($id);
 
         if (! $lab) {
             return response()->json([

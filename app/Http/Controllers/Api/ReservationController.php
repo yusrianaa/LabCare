@@ -4,19 +4,24 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreReservationRequest;
-use App\Models\Lab;
-use App\Models\LabComputer;
+use App\Models\Computer;
+use App\Models\LabSchedule;
+use App\Models\Laboratory;
 use App\Models\Reservation;
+use App\Models\UsageSchedule;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
+use Illuminate\Http\Exceptions\HttpResponseException;
 
 class ReservationController extends Controller
 {
     public function index(Request $request): JsonResponse
     {
-        $query = Reservation::with(['user', 'lab', 'approver', 'details.labComputer'])
+        $query = $this->visibleReservations($request)
+            ->with(['user', 'lab', 'approver', 'details.labComputer'])
             ->latest();
 
         if ($request->filled('status')) {
@@ -37,9 +42,11 @@ class ReservationController extends Controller
         ]);
     }
 
-    public function show(int $id): JsonResponse
+    public function show(Request $request, int $id): JsonResponse
     {
-        $reservation = Reservation::with(['user', 'lab', 'approver', 'details.labComputer'])->find($id);
+        $reservation = $this->visibleReservations($request)
+            ->with(['user', 'lab', 'approver', 'details.labComputer'])
+            ->find($id);
 
         if (! $reservation) {
             return response()->json(['message' => 'Data reservasi tidak ditemukan.'], 404);
@@ -54,79 +61,115 @@ class ReservationController extends Controller
     public function store(StoreReservationRequest $request): JsonResponse
     {
         $validated = $request->validated();
-        $lab = Lab::findOrFail($validated['lab_id']);
-
-        // 1. Validasi kapasitas laboratorium
-        $kapasitasLab = $lab->kapasitas ?? $lab->capacity ?? null;
-        if ($kapasitasLab !== null && $validated['jumlah_peserta'] > $kapasitasLab) {
-            throw ValidationException::withMessages([
-                'jumlah_peserta' => ["Jumlah peserta ({$validated['jumlah_peserta']}) melebihi kapasitas laboratorium ({$kapasitasLab})."],
-            ]);
-        }
-
-        // 2. Deteksi bentrok jadwal laboratorium pada tanggal & rentang jam yang sama
-        $labBentrok = $this->hasLabConflict(
-            $validated['lab_id'],
-            $validated['tanggal_pakai'],
-            $validated['jam_mulai'],
-            $validated['jam_selesai']
-        );
-
-        if ($labBentrok) {
-            throw ValidationException::withMessages([
-                'jam_mulai' => ['Laboratorium sudah dipesan atau sedang diajukan pada tanggal dan rentang jam tersebut.'],
-            ]);
-        }
-
-        // 3. Validasi unit komputer yang dipilih (jika ada)
         $computersInput = $validated['computers'] ?? [];
-        $computers = collect();
+        $userId = (int) $request->user()->getAuthIdentifier();
 
-        if (! empty($computersInput)) {
+        $reservation = DB::transaction(function () use ($validated, $computersInput, $userId) {
+            $laboratory = Laboratory::query()
+                ->whereKey($validated['lab_id'])
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ($laboratory->status !== 'aktif') {
+                throw new HttpResponseException(response()->json([
+                    'message' => 'Laboratorium tidak aktif dan tidak dapat menerima reservasi.',
+                ], 409));
+            }
+
+            if ($validated['jumlah_peserta'] > $laboratory->kapasitas) {
+                throw ValidationException::withMessages([
+                    'jumlah_peserta' => ["Jumlah peserta ({$validated['jumlah_peserta']}) melebihi kapasitas laboratorium ({$laboratory->kapasitas})."],
+                ]);
+            }
+
+            if ($this->hasLabConflict(
+                (int) $validated['lab_id'],
+                $validated['tanggal_pakai'],
+                $validated['jam_mulai'],
+                $validated['jam_selesai']
+            )) {
+                throw new HttpResponseException(response()->json([
+                    'message' => 'Laboratorium sudah dipesan atau sedang diajukan pada tanggal dan rentang jam tersebut.',
+                    'errors' => [
+                        'jam_mulai' => ['Laboratorium sudah dipesan atau sedang diajukan pada tanggal dan rentang jam tersebut.'],
+                    ],
+                ], 409));
+            }
+
+            if ($this->hasUsageScheduleConflict(
+                (int) $validated['lab_id'],
+                $validated['tanggal_pakai'],
+                $validated['jam_mulai'],
+                $validated['jam_selesai']
+            )) {
+                throw new HttpResponseException(response()->json([
+                    'message' => 'Laboratorium sudah memiliki jadwal penggunaan pada tanggal dan rentang jam tersebut.',
+                    'errors' => [
+                        'jam_mulai' => ['Laboratorium sudah memiliki jadwal penggunaan pada tanggal dan rentang jam tersebut.'],
+                    ],
+                ], 409));
+            }
+
+            if (LabSchedule::conflictsWith(
+                (int) $validated['lab_id'],
+                $validated['tanggal_pakai'],
+                $validated['jam_mulai'],
+                $validated['jam_selesai']
+            )) {
+                throw new HttpResponseException(response()->json([
+                    'message' => 'Waktu reservasi bertabrakan dengan jadwal mingguan laboratorium.',
+                    'errors' => [
+                        'jam_mulai' => ['Waktu reservasi bertabrakan dengan jadwal mingguan laboratorium.'],
+                    ],
+                ], 409));
+            }
+
             $computerIds = collect($computersInput)->pluck('lab_computer_id')->all();
-
-            // Tolak lab_computer_id yang dikirim berulang dalam satu request
             if (count($computerIds) !== count(array_unique($computerIds))) {
                 throw ValidationException::withMessages([
                     'computers' => ['Terdapat unit komputer yang dipilih lebih dari sekali dalam satu reservasi.'],
                 ]);
             }
 
-            $computers = LabComputer::whereIn('id', $computerIds)->get()->keyBy('id');
+            $computers = Computer::query()
+                ->whereIn('id', $computerIds)
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get()
+                ->keyBy('id');
 
-            foreach ($computerIds as $compId) {
-                $comp = $computers->get($compId);
+            foreach ($computerIds as $computerId) {
+                $computer = $computers->get($computerId);
 
-                if (! $comp || (int) $comp->lab_id !== (int) $validated['lab_id']) {
+                if (! $computer || (int) $computer->laboratorium_id !== (int) $validated['lab_id']) {
                     throw ValidationException::withMessages([
-                        'computers' => ["Komputer ID {$compId} bukan milik laboratorium yang dipilih."],
+                        'computers' => ["Komputer ID {$computerId} bukan milik laboratorium yang dipilih."],
                     ]);
                 }
 
-                $kondisiUnit = strtolower((string) ($comp->kondisi ?? $comp->status ?? 'baik'));
-                if (in_array($kondisiUnit, ['rusak', 'perbaikan', 'maintenance', 'broken', 'unavailable'], true)) {
+                if (in_array($computer->kondisi, ['rusak', 'perbaikan'], true)) {
                     throw ValidationException::withMessages([
-                        'computers' => ["Komputer ID {$compId} sedang tidak tersedia (kondisi: {$kondisiUnit})."],
+                        'computers' => ["Komputer ID {$computerId} sedang tidak tersedia (kondisi: {$computer->kondisi})."],
                     ]);
                 }
 
                 if ($this->hasComputerConflict(
-                    $compId,
+                    (int) $computerId,
                     $validated['tanggal_pakai'],
                     $validated['jam_mulai'],
                     $validated['jam_selesai']
                 )) {
-                    throw ValidationException::withMessages([
-                        'computers' => ["Komputer ID {$compId} sudah dipesan pada tanggal dan jam tersebut."],
-                    ]);
+                    throw new HttpResponseException(response()->json([
+                        'message' => "Komputer ID {$computerId} sudah dipesan pada tanggal dan jam tersebut.",
+                        'errors' => [
+                            'computers' => ["Komputer ID {$computerId} sudah dipesan pada tanggal dan jam tersebut."],
+                        ],
+                    ], 409));
                 }
             }
-        }
 
-        // 4. Simpan header reservasi + detail unit komputer secara atomik
-        $reservation = DB::transaction(function () use ($validated, $computersInput) {
             $reservation = Reservation::create([
-                'user_id' => $validated['user_id'],
+                'user_id' => $userId,
                 'lab_id' => $validated['lab_id'],
                 'tanggal_pakai' => $validated['tanggal_pakai'],
                 'jam_mulai' => $validated['jam_mulai'],
@@ -155,121 +198,174 @@ class ReservationController extends Controller
 
     public function approve(Request $request, int $id): JsonResponse
     {
-        $request->validate([
-            'approved_by' => ['required', 'integer', 'exists:users,id'],
-        ]);
+        return DB::transaction(function () use ($request, $id): JsonResponse {
+            $reservation = $this->lockReservation($id);
+            if (! $reservation) {
+                return response()->json(['message' => 'Data reservasi tidak ditemukan.'], 404);
+            }
 
-        $reservation = Reservation::with('details')->find($id);
-        if (! $reservation) {
-            return response()->json(['message' => 'Data reservasi tidak ditemukan.'], 404);
-        }
+            if ($reservation->status !== 'pending') {
+                return response()->json([
+                    'message' => "Reservasi tidak dapat disetujui karena status saat ini adalah '{$reservation->status}'.",
+                ], 422);
+            }
 
-        if ($reservation->status !== 'pending') {
-            return response()->json([
-                'message' => "Reservasi tidak dapat disetujui karena status saat ini adalah '{$reservation->status}'.",
-            ], 422);
-        }
-
-        // Pastikan tidak bentrok dengan reservasi lain yang sudah approved
-        $conflictApproved = Reservation::where('id', '!=', $reservation->id)
-            ->where('lab_id', $reservation->lab_id)
-            ->where('status', 'approved')
-            ->whereDate('tanggal_pakai', $reservation->tanggal_pakai)
-            ->where('jam_mulai', '<', $reservation->jam_selesai)
-            ->where('jam_selesai', '>', $reservation->jam_mulai)
-            ->exists();
-
-        if ($conflictApproved) {
-            return response()->json([
-                'message' => 'Gagal menyetujui: sudah ada reservasi lain yang disetujui pada jadwal yang bertabrakan.',
-            ], 422);
-        }
-
-        // Pastikan unit komputer pada detail reservasi tidak bentrok dengan reservasi approved lain
-        $computerIds = $reservation->details->pluck('lab_computer_id')->filter()->unique();
-        foreach ($computerIds as $compId) {
-            if ($this->hasComputerConflict(
-                (int) $compId,
+            if ($this->hasLabConflict(
+                (int) $reservation->lab_id,
                 (string) $reservation->tanggal_pakai,
                 (string) $reservation->jam_mulai,
                 (string) $reservation->jam_selesai,
-                $reservation->id
+                (int) $reservation->id
             )) {
                 return response()->json([
-                    'message' => "Gagal menyetujui: Komputer ID {$compId} sudah dipakai pada reservasi lain yang disetujui di jadwal tersebut.",
-                ], 422);
+                    'message' => 'Gagal menyetujui: sudah ada reservasi lain pada jadwal yang bertabrakan.',
+                ], 409);
             }
-        }
 
-        $reservation->update([
-            'status' => 'approved',
-            'approved_by' => $request->approved_by,
-        ]);
+            if ($this->hasUsageScheduleConflict(
+                (int) $reservation->lab_id,
+                (string) $reservation->tanggal_pakai,
+                (string) $reservation->jam_mulai,
+                (string) $reservation->jam_selesai
+            )) {
+                return response()->json([
+                    'message' => 'Gagal menyetujui: sudah ada jadwal penggunaan lain pada jadwal yang bertabrakan.',
+                ], 409);
+            }
 
-        return response()->json([
-            'message' => 'Reservasi berhasil disetujui.',
-            'data' => $reservation->fresh(['user', 'lab', 'approver', 'details.labComputer']),
-        ]);
+            if (LabSchedule::conflictsWith(
+                (int) $reservation->lab_id,
+                (string) $reservation->tanggal_pakai,
+                (string) $reservation->jam_mulai,
+                (string) $reservation->jam_selesai
+            )) {
+                return response()->json([
+                    'message' => 'Gagal menyetujui: waktu reservasi bertabrakan dengan jadwal mingguan laboratorium.',
+                ], 409);
+            }
+
+            foreach ($reservation->details as $detail) {
+                if ($this->hasComputerConflict(
+                    (int) $detail->lab_computer_id,
+                    (string) $reservation->tanggal_pakai,
+                    (string) $reservation->jam_mulai,
+                    (string) $reservation->jam_selesai,
+                    (int) $reservation->id
+                )) {
+                    return response()->json([
+                        'message' => "Gagal menyetujui: Komputer ID {$detail->lab_computer_id} sudah dipakai pada jadwal tersebut.",
+                    ], 422);
+                }
+            }
+
+            $reservation->update([
+                'status' => 'approved',
+                'approved_by' => $request->user()->getAuthIdentifier(),
+            ]);
+
+            return response()->json([
+                'message' => 'Reservasi berhasil disetujui.',
+                'data' => $reservation->fresh(['user', 'lab', 'approver', 'details.labComputer']),
+            ]);
+        });
     }
 
     public function reject(Request $request, int $id): JsonResponse
     {
-        $request->validate([
-            'approved_by' => ['required', 'integer', 'exists:users,id'],
-        ]);
+        return DB::transaction(function () use ($request, $id): JsonResponse {
+            $reservation = $this->lockReservation($id);
+            if (! $reservation) {
+                return response()->json(['message' => 'Data reservasi tidak ditemukan.'], 404);
+            }
 
-        $reservation = Reservation::find($id);
-        if (! $reservation) {
-            return response()->json(['message' => 'Data reservasi tidak ditemukan.'], 404);
-        }
+            if ($reservation->status !== 'pending') {
+                return response()->json([
+                    'message' => "Reservasi tidak dapat ditolak karena status saat ini adalah '{$reservation->status}'.",
+                ], 422);
+            }
 
-        if ($reservation->status !== 'pending') {
+            $reservation->update([
+                'status' => 'rejected',
+                'approved_by' => $request->user()->getAuthIdentifier(),
+            ]);
+
             return response()->json([
-                'message' => "Reservasi tidak dapat ditolak karena status saat ini adalah '{$reservation->status}'.",
-            ], 422);
-        }
-
-        $reservation->update([
-            'status' => 'rejected',
-            'approved_by' => $request->approved_by,
-        ]);
-
-        return response()->json([
-            'message' => 'Reservasi berhasil ditolak.',
-            'data' => $reservation->fresh(['user', 'lab', 'approver', 'details.labComputer']),
-        ]);
+                'message' => 'Reservasi berhasil ditolak.',
+                'data' => $reservation->fresh(['user', 'lab', 'approver', 'details.labComputer']),
+            ]);
+        });
     }
 
     public function complete(int $id): JsonResponse
     {
-        $reservation = Reservation::find($id);
-        if (! $reservation) {
-            return response()->json(['message' => 'Data reservasi tidak ditemukan.'], 404);
-        }
+        return DB::transaction(function () use ($id): JsonResponse {
+            $reservation = $this->lockReservation($id);
+            if (! $reservation) {
+                return response()->json(['message' => 'Data reservasi tidak ditemukan.'], 404);
+            }
 
-        if ($reservation->status !== 'approved') {
+            if ($reservation->status !== 'approved') {
+                return response()->json([
+                    'message' => "Hanya reservasi berstatus 'approved' yang dapat diselesaikan.",
+                ], 422);
+            }
+
+            $reservation->update([
+                'status' => 'completed',
+            ]);
+
             return response()->json([
-                'message' => "Hanya reservasi berstatus 'approved' yang dapat diselesaikan.",
-            ], 422);
-        }
-
-        $reservation->update([
-            'status' => 'completed',
-        ]);
-
-        return response()->json([
-            'message' => 'Reservasi telah ditandai selesai (completed).',
-            'data' => $reservation->fresh(['user', 'lab', 'approver', 'details.labComputer']),
-        ]);
+                'message' => 'Reservasi telah ditandai selesai (completed).',
+                'data' => $reservation->fresh(['user', 'lab', 'approver', 'details.labComputer']),
+            ]);
+        });
     }
 
-    private function hasLabConflict(int $labId, string $tanggalPakai, string $jamMulai, string $jamSelesai): bool
+    private function visibleReservations(Request $request): Builder
+    {
+        $user = $request->user();
+        $query = Reservation::query();
+
+        if (! in_array($user->role, ['admin', 'petugas_lab'], true)) {
+            $query->where('user_id', $user->getAuthIdentifier());
+        }
+
+        return $query;
+    }
+
+    private function lockReservation(int $id): ?Reservation
+    {
+        $reservation = Reservation::query()->find($id);
+        if (! $reservation) {
+            return null;
+        }
+
+        Laboratory::query()
+            ->whereKey($reservation->lab_id)
+            ->lockForUpdate()
+            ->firstOrFail();
+
+        return Reservation::query()
+            ->with('details')
+            ->whereKey($id)
+            ->lockForUpdate()
+            ->first();
+    }
+
+    private function hasLabConflict(
+        int $labId,
+        string $tanggalPakai,
+        string $jamMulai,
+        string $jamSelesai,
+        ?int $ignoreReservationId = null
+    ): bool
     {
         return Reservation::where('lab_id', $labId)
             ->whereIn('status', ['pending', 'approved'])
             ->whereDate('tanggal_pakai', $tanggalPakai)
             ->where('jam_mulai', '<', $jamSelesai)
             ->where('jam_selesai', '>', $jamMulai)
+            ->when($ignoreReservationId !== null, fn (Builder $query) => $query->whereKeyNot($ignoreReservationId))
             ->exists();
     }
 
@@ -286,6 +382,21 @@ class ReservationController extends Controller
             ->where('jam_mulai', '<', $jamSelesai)
             ->where('jam_selesai', '>', $jamMulai)
             ->whereHas('details', fn ($q) => $q->where('lab_computer_id', $computerId))
+            ->exists();
+    }
+
+    private function hasUsageScheduleConflict(
+        int $labId,
+        string $tanggalPakai,
+        string $jamMulai,
+        string $jamSelesai
+    ): bool {
+        return UsageSchedule::query()
+            ->where('laboratorium_id', $labId)
+            ->whereDate('tanggal_penggunaan', $tanggalPakai)
+            ->whereIn('status', ['menunggu', 'disetujui', 'selesai'])
+            ->where('waktu_mulai', '<', $jamSelesai)
+            ->where('waktu_selesai', '>', $jamMulai)
             ->exists();
     }
 }

@@ -2,13 +2,12 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Factories\HasFactory; 
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class ReservationDetail extends Model
 {
-
     use HasFactory;
 
     protected $fillable = [
@@ -22,8 +21,8 @@ class ReservationDetail extends Model
         return $this->belongsTo(Reservation::class, 'reservation_id');
     }
 
-    public function LabComputer(): BelongsTo
+    public function labComputer(): BelongsTo
     {
-        return $this->belongsTo(LabComputer::class, 'lab_computer_id');
+        return $this->belongsTo(Computer::class, 'lab_computer_id');
     }
 }

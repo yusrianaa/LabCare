@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Komputer;
+use App\Models\Computer;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -12,7 +12,7 @@ class KomputerController extends Controller
     public function index(): JsonResponse
     {
         return response()->json(
-            Komputer::with('laboratorium')->orderBy('kode_komputer')->get()
+            Computer::with('laboratory')->orderBy('kode_komputer')->get()
         );
     }
 
@@ -35,17 +35,17 @@ class KomputerController extends Controller
             'kondisi' => ['required', Rule::in(['baik', 'rusak', 'perbaikan'])],
         ]);
 
-        $komputer = Komputer::create($validated);
+        $computer = Computer::create($validated);
 
-        return response()->json($komputer->load('laboratorium'), 201);
+        return response()->json($computer->load('laboratory'), 201);
     }
 
-    public function show(Komputer $komputer): JsonResponse
+    public function show(Computer $computer): JsonResponse
     {
-        return response()->json($komputer->load('laboratorium'));
+        return response()->json($computer->load('laboratory'));
     }
 
-    public function update(Request $request, Komputer $komputer): JsonResponse
+    public function update(Request $request, Computer $computer): JsonResponse
     {
         $this->normalizeFields($request);
 
@@ -57,7 +57,7 @@ class KomputerController extends Controller
                 'string',
                 'max:50',
                 'regex:/^[A-Za-z0-9_-]+$/',
-                Rule::unique('komputer', 'kode_komputer')->ignore($komputer),
+                Rule::unique('komputer', 'kode_komputer')->ignore($computer),
             ],
             'nama_komputer' => ['sometimes', 'nullable', 'string', 'max:255'],
             'merk' => ['sometimes', 'nullable', 'string', 'max:255'],
@@ -65,14 +65,14 @@ class KomputerController extends Controller
             'kondisi' => ['sometimes', 'required', Rule::in(['baik', 'rusak', 'perbaikan'])],
         ]);
 
-        $komputer->update($validated);
+        $computer->update($validated);
 
-        return response()->json($komputer->load('laboratorium'));
+        return response()->json($computer->load('laboratory'));
     }
 
-    public function destroy(Komputer $komputer): JsonResponse
+    public function destroy(Computer $computer): JsonResponse
     {
-        $komputer->delete();
+        $computer->delete();
 
         return response()->json(null, 204);
     }
