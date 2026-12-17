@@ -16,12 +16,31 @@ const getUser = () => {
     }
 };
 
-const api = (method, url, data = null) => window.axios.request({
-    method,
-    url,
-    data,
-    headers: { Authorization: `Bearer ${getToken()}` },
-});
+function clearSession(message = null) {
+    localStorage.removeItem(tokenKey);
+    localStorage.removeItem(userKey);
+    showLoginState();
+    if (message) showToast(message, 'error');
+}
+
+const api = async (method, url, data = null) => {
+    try {
+        return await window.axios.request({
+            method,
+            url,
+            data,
+            headers: {
+                Authorization: `Bearer ${getToken()}`,
+                Accept: 'application/json',
+            },
+        });
+    } catch (error) {
+        if (error.response?.status === 401) {
+            clearSession('Sesi berakhir. Silakan login kembali.');
+        }
+        throw error;
+    }
+};
 
 const escapeHtml = (value) => String(value ?? '')
     .replaceAll('&', '&amp;')
@@ -115,9 +134,7 @@ async function logout() {
     } catch {
         // Local logout remains effective even if the server session is already unavailable.
     } finally {
-        localStorage.removeItem(tokenKey);
-        localStorage.removeItem(userKey);
-        showLoginState();
+        clearSession();
         showToast('Anda sudah keluar.');
     }
 }
@@ -164,11 +181,6 @@ async function loadDashboard() {
         loading.hidden = true;
         errorElement.hidden = false;
         errorElement.textContent = validationMessage(error);
-        if (error.response?.status === 401) {
-            localStorage.removeItem(tokenKey);
-            localStorage.removeItem(userKey);
-            showLoginState();
-        }
     }
 }
 
