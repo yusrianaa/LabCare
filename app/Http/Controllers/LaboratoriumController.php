@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Laboratorium;
+use App\Models\Laboratory;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -12,7 +12,7 @@ class LaboratoriumController extends Controller
     public function index(): JsonResponse
     {
         return response()->json(
-            Laboratorium::withCount('komputer')->orderBy('nama_laboratorium')->get()
+            Laboratory::withCount(['computers as komputer_count'])->orderBy('nama_laboratorium')->get()
         );
     }
 
@@ -26,17 +26,17 @@ class LaboratoriumController extends Controller
             'kapasitas' => ['sometimes', 'integer', 'min:0'],
         ]);
 
-        $laboratorium = Laboratorium::create($validated);
+        $laboratory = Laboratory::create($validated);
 
-        return response()->json($laboratorium, 201);
+        return response()->json($laboratory, 201);
     }
 
-    public function show(Laboratorium $laboratorium): JsonResponse
+    public function show(Laboratory $laboratory): JsonResponse
     {
-        return response()->json($laboratorium->load('komputer'));
+        return response()->json($laboratory->load('computers'));
     }
 
-    public function update(Request $request, Laboratorium $laboratorium): JsonResponse
+    public function update(Request $request, Laboratory $laboratory): JsonResponse
     {
         $this->normalizeLaboratoriumName($request);
 
@@ -46,28 +46,27 @@ class LaboratoriumController extends Controller
                 'required',
                 'string',
                 'max:255',
-                Rule::unique('laboratorium', 'nama_laboratorium')->ignore($laboratorium),
+                Rule::unique('laboratorium', 'nama_laboratorium')->ignore($laboratory),
             ],
             'lokasi' => ['sometimes', 'nullable', 'string', 'max:255'],
             'kapasitas' => ['sometimes', 'integer', 'min:0'],
         ]);
 
-        $laboratorium->update($validated);
+        $laboratory->update($validated);
 
-        return response()->json($laboratorium);
+        return response()->json($laboratory);
     }
 
-    public function destroy(Laboratorium $laboratorium): JsonResponse
+    public function destroy(Laboratory $laboratory): JsonResponse
     {
-
-        if ($laboratorium->jadwalPenggunaan()->exists()) {
+        if ($laboratory->usageSchedules()->exists()) {
             return response()->json([
                 'message' => 'Laboratorium tidak dapat dihapus karena memiliki jadwal penggunaan.',
             ], 409);
         }
 
 
-        $laboratorium->delete();
+        $laboratory->delete();
 
         return response()->json(null, 204);
     }

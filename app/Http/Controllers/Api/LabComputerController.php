@@ -5,7 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreLabComputerRequest;
 use App\Http\Requests\UpdateLabComputerRequest;
-use App\Models\Komputer;
+use App\Models\Computer;
 use Illuminate\Http\JsonResponse;
 
 class LabComputerController extends Controller
@@ -15,7 +15,7 @@ class LabComputerController extends Controller
      */
     public function index(): JsonResponse
     {
-        $computers = Komputer::query()->latest()->get();
+        $computers = Computer::query()->latest()->get();
 
         return response()->json([
             'message' => 'Daftar unit komputer lab berhasil diambil',
@@ -28,7 +28,7 @@ class LabComputerController extends Controller
      */
     public function store(StoreLabComputerRequest $request): JsonResponse
     {
-        $computer = Komputer::create($request->validated());
+        $computer = Computer::create($request->validated());
 
         return response()->json([
             'message' => 'Unit komputer lab berhasil ditambahkan',
@@ -41,7 +41,7 @@ class LabComputerController extends Controller
      */
     public function show(string $id): JsonResponse
     {
-        $computer = Komputer::find($id);
+        $computer = Computer::find($id);
 
         if (! $computer) {
             return response()->json([
@@ -60,7 +60,7 @@ class LabComputerController extends Controller
      */
     public function update(UpdateLabComputerRequest $request, string $id): JsonResponse
     {
-        $computer = Komputer::find($id);
+        $computer = Computer::find($id);
 
         if (! $computer) {
             return response()->json([
@@ -81,7 +81,7 @@ class LabComputerController extends Controller
      */
     public function destroy(string $id): JsonResponse
     {
-        $computer = Komputer::find($id);
+        $computer = Computer::find($id);
 
         if (! $computer) {
             return response()->json([

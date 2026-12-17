@@ -2,9 +2,9 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\JadwalPenggunaan;
-use App\Models\Komputer;
-use App\Models\Laboratorium;
+use App\Models\Computer;
+use App\Models\Laboratory;
+use App\Models\UsageSchedule;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -19,8 +19,8 @@ class DashboardController extends Controller
     public function statistics(Request $request): JsonResponse
     {
         $filters = $this->validatedFilters($request);
-        $computers = $this->filterComputers(Komputer::query(), $filters);
-        $usage = $this->filterUsage(JadwalPenggunaan::query(), $filters);
+        $computers = $this->filterComputers(Computer::query(), $filters);
+        $usage = $this->filterUsage(UsageSchedule::query(), $filters);
         $conditionCounts = (clone $computers)
             ->selectRaw('kondisi, COUNT(*) as total')
             ->groupBy('kondisi')
@@ -53,7 +53,7 @@ class DashboardController extends Controller
         return response()->json([
             'filters' => $filters,
             'laboratorium' => [
-                'total' => $this->filterLaboratories(Laboratorium::query(), $filters)->count(),
+                'total' => $this->filterLaboratories(Laboratory::query(), $filters)->count(),
             ],
             'komputer' => [
                 'total' => (clone $computers)->count(),
@@ -73,8 +73,8 @@ class DashboardController extends Controller
     public function reports(Request $request): JsonResponse
     {
         $filters = $this->validatedFilters($request);
-        $computers = $this->filterComputers(Komputer::query(), $filters);
-        $usage = $this->filterUsage(JadwalPenggunaan::query(), $filters);
+        $computers = $this->filterComputers(Computer::query(), $filters);
+        $usage = $this->filterUsage(UsageSchedule::query(), $filters);
 
         $conditionCounts = (clone $computers)
             ->selectRaw('kondisi, COUNT(*) as total')
@@ -169,7 +169,7 @@ class DashboardController extends Controller
                     $matches->where('kode_komputer', 'like', $search)
                         ->orWhere('nama_komputer', 'like', $search)
                         ->orWhere('merk', 'like', $search)
-                        ->orWhereHas('laboratorium', fn (Builder $lab) => $lab->where('nama_laboratorium', 'like', $search));
+                        ->orWhereHas('laboratory', fn (Builder $lab) => $lab->where('nama_laboratorium', 'like', $search));
                 });
             });
     }
@@ -179,25 +179,25 @@ class DashboardController extends Controller
         return $query
             ->when(
                 isset($filters['tanggal_mulai']),
-                fn (Builder $query) => $query->whereDate('tanggal_penggunaan', '>=', $filters['tanggal_mulai'])
+                fn (Builder $query) => $query->whereDate('jadwal_penggunaan.tanggal_penggunaan', '>=', $filters['tanggal_mulai'])
             )
             ->when(
                 isset($filters['tanggal_selesai']),
-                fn (Builder $query) => $query->whereDate('tanggal_penggunaan', '<=', $filters['tanggal_selesai'])
+                fn (Builder $query) => $query->whereDate('jadwal_penggunaan.tanggal_penggunaan', '<=', $filters['tanggal_selesai'])
             )
             ->when(
                 isset($filters['laboratorium_id']),
-                fn (Builder $query) => $query->where('laboratorium_id', $filters['laboratorium_id'])
+                fn (Builder $query) => $query->where('jadwal_penggunaan.laboratorium_id', $filters['laboratorium_id'])
             )
             ->when(
                 isset($filters['status_penggunaan']),
-                fn (Builder $query) => $query->where('status', $filters['status_penggunaan'])
+                fn (Builder $query) => $query->where('jadwal_penggunaan.status', $filters['status_penggunaan'])
             )
             ->when(isset($filters['q']), function (Builder $query) use ($filters): void {
                 $search = '%'.$filters['q'].'%';
                 $query->where(function (Builder $matches) use ($search): void {
-                    $matches->where('keperluan', 'like', $search)
-                        ->orWhereHas('laboratorium', fn (Builder $lab) => $lab->where('nama_laboratorium', 'like', $search));
+                    $matches->where('jadwal_penggunaan.keperluan', 'like', $search)
+                        ->orWhereHas('laboratory', fn (Builder $lab) => $lab->where('nama_laboratorium', 'like', $search));
                 });
             });
     }

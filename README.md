@@ -1,69 +1,7 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
-
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
-
-## About Laravel
-
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
-
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
-
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
-
-## Learning Laravel
-
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework. You can also check out [Laravel Learn](https://laravel.com/learn), where you will be guided through building a modern Laravel application.
-
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
-
-<<<<<<< HEAD
-## Dashboard API
-
-- `GET /api/dashboard/statistik` returns laboratory, computer-condition, laboratory-usage, and damage totals.
-- `GET /api/dashboard/rekap` returns grouped computer conditions, laboratory usage, usage statuses, and damage totals.
-- Both endpoints accept `tanggal_mulai`, `tanggal_selesai`, `laboratorium_id`, and `q`. `kondisi` filters computers; `status_penggunaan` filters usage schedules.
-- The computer period uses the computer's current `updated_at`; the usage period uses `tanggal_penggunaan`. Damage totals are computers currently in `rusak` or `perbaikan` condition, not historical damage tickets.
-
-=======
->>>>>>> origin/main
-## Laravel Sponsors
-
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the [Laravel Partners program](https://partners.laravel.com).
-
-### Premium Partners
-
-- **[Vehikl](https://vehikl.com)**
-- **[Tighten Co.](https://tighten.co)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel)**
-- **[DevSquad](https://devsquad.com/hire-laravel-developers)**
-- **[Redberry](https://redberry.international/laravel-development)**
-- **[Active Logic](https://activelogic.com)**
-
-## Contributing
-
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
-
-## Code of Conduct
-
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
-
-## Security Vulnerabilities
-
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
-
-## License
-
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+LabCare — Sistem Manajemen Reservasi & Inventaris LaboratoriumAplikasi manajemen reservasi laboratorium komputer, inventaris perangkat keras, jadwal penggunaan, dan kontrol akses berbasis peran (Role-Based Access Control / RBAC) dengan backend Laravel REST API (Sanctum + RBAC) dan Frontend SPA JavaScript.Arsitektur & Fitur UtamaAutentikasi & Otorisasi (RBAC): Perlindungan endpoint menggunakan token Laravel Sanctum serta validasi hak akses sesuai peran pengguna (401 jika belum terautentikasi, 403 jika peran tidak diizinkan), dilengkapi penanganan otomatis sesi tidak valid (401) di frontend melalui helper api() dan fungsi clearSession() serta penyesuaian tampilan/aksi sesuai role.Manajemen Master Data & Dashboard: Pengelolaan data laboratorium (labs), komputer laboratorium (lab-computers), dan jadwal laboratorium (lab-schedules), ditambah UI dashboard statistik, pencarian/filter, tampilan kondisi loading dan empty state, serta tata letak responsif.Manajemen Reservasi & Aturan Bisnis: Pembuatan reservasi, persetujuan (approve), penolakan (reject), dan penyelesaian (complete) dengan validasi jadwal/kapasitas serta jam mulai/selesai, pencegahan pengisian approved_by secara manual, pemilihan unit komputer, persistensi status setelah halaman dimuat ulang, serta konsistensi transaksi database.Standarisasi Respons & Penanganan Error: Format respons JSON yang konsisten serta penanganan status HTTP yang jelas (200, 201, 401, 403, 404, 409, 422).Pembagian Tugas & Kontribusi Tim UASAnggotaDasar Kontribusi Milestone 1Tanggung Jawab UAS & Bukti yang DikumpulkanveritavlynnSetup Laravel/database, migration, model, seeder, .env.exampleFondasi integrasi dan rilis: menyiapkan layout/layanan pemanggilan API bersama, akun dan data uji, membantu deployment, mengukur kinerja sebelum/sesudah satu optimasi, serta mencatat pengujian pada perangkat/browser kedua dan panduan setup.zalsanauraCRUD entitas master dan dashboardDashboard dan data master: membuat UI dashboard, CRUD laboratorium/komputer, pencarian/filter, tampilan kosong/loading, dan responsif, menguji U07, serta menulis bagian laporan tentang dashboard/master data beserta screenshot.rheginamentari14-starAturan bisnis, validasi, dan transaksi reservasiPengajuan reservasi: membuat UI formulir, validasi, pesan error, dan mempertahankan isian yang benar, menguji U01–U03 (termasuk benturan jadwal dan jam selesai tidak valid), serta mencatat satu debugging aturan reservasi.tasyaa-123Alur status reservasi dan detail komputerDaftar dan proses reservasi: membuat daftar/detail, pemilihan komputer, status, serta approve/reject oleh petugas, menguji U06 dan persistensi status setelah halaman dimuat ulang, serta menulis panduan alur mahasiswa dan petugas.yusrianaaAutentikasi Sanctum/RBAC; dokumentasi dan PostmanLogin dan akses: mengintegrasikan token, tampilan berdasarkan role, dan memastikan tindakan terbatas tetap diperiksa server, menguji U04–U05 (401/403), menyusun kontrak API/Postman, mengompilasi README.md, serta mengoordinasikan slide dan demo.Hak Akses per Peran (role)RoleKelola Master Lab & JadwalKelola KomputerAjukan ReservasiApprove / Reject ReservasiAkses Dashboard StatistikadminYaYaYaYaYapetugas_labTidakYaYaYaYadosenTidakTidakYaTidakSesuai izin endpointmahasiswaTidakTidakYaTidakSesuai izin endpointInstalasi & Menjalankan Proyek1. Backend (Laravel)Masuk ke direktori proyek:cd C:\Users\LENOVO\LabCare
+Salin .env.example menjadi .env (jika belum ada) dan sesuaikan konfigurasi database:copy .env.example .env
+Instal dependensi, generate application key (jika diperlukan), lalu jalankan migrasi beserta seeder:composer install
+php artisan key:generate
+php artisan migrate --seed
+Jalankan server pengembangan lokal:php artisan serve
+(Alternatif: jalankan melalui Laragon yang mengarah ke http://127.0.0.1:8000)2. Frontend (SPA JavaScript)Buka halaman aplikasi frontend di browser atau jalankan melalui server lokal/ekstensi pengembangan.Pastikan konfigurasi base URL API mengarah ke http://127.0.0.1:8000/api (atau alamat server backend lokal yang digunakan tim).Pengujian Autentikasi (401) & RBAC (403)Koleksi pengujian Postman tersedia pada file LabCare_UAS.postman_collection-v2.json di folder 4. Pengujian Auth & RBAC (U04-U05).Kode UjiSkenarioEndpoint ContohStatusRespons HarapanU04aAkses endpoint terlindungi tanpa tokenGET /api/dashboard/statistik401{"message": "Unauthenticated."}U04bAkses endpoint dengan token tidak valid / sudah logoutGET /api/reservations401{"message": "Unauthenticated."}U05aApprove reservasi oleh role non-pengelola (mahasiswa/dosen)PATCH /api/reservations/{id}/approve403{"message": "Forbidden. Akses ditolak untuk role ini."}U05bBuat master lab oleh role non-admin (petugas_lab)POST /api/laboratorium403{"message": "Forbidden. Akses ditolak untuk role ini."}

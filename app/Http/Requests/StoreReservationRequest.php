@@ -23,15 +23,14 @@ class StoreReservationRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'user_id' => ['required', 'integer', 'exists:users,id'],
-            'lab_id' => ['required', 'integer', 'exists:labs,id'],
+            'lab_id' => ['required', 'integer', 'exists:laboratorium,id'],
             'tanggal_pakai' => ['required', 'date', 'after_or_equal:today'],
             'jam_mulai' => ['required', 'date_format:H:i'],
             'jam_selesai' => ['required', 'date_format:H:i', 'after:jam_mulai'],
             'keperluan' => ['required', 'string', 'max:1000'],
             'jumlah_peserta' => ['required', 'integer', 'min:1'],
             'computers' => ['nullable', 'array'],
-            'computers.*.lab_computer_id' => ['required_with:computers', 'integer', 'distinct', 'exists:lab_computers,id'],
+            'computers.*.lab_computer_id' => ['required_with:computers', 'integer', 'distinct', 'exists:komputer,id'],
             'computers.*.catatan_kondisi' => ['nullable', 'string', 'max:255'],
         ];
     }

@@ -2,34 +2,25 @@
 
 namespace App\Http\Requests;
 
-use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class UpdateLabScheduleRequest extends FormRequest
 {
-    /**
-     * Determine if the user is authorized to make this request.
-     */
     public function authorize(): bool
     {
         return true;
     }
 
-    /**
-     * Get the validation rules that apply to the request.
-     *
-     * @return array<string, ValidationRule|array<mixed>|string>
-     */
     public function rules(): array
     {
         return [
-        'laboratorium_id' => ['sometimes', 'required', 'integer', 'exists:laboratorium,id'],
-        'user_id' => ['sometimes', 'required', 'integer', 'exists:users,id'],
-        'tanggal_penggunaan' => ['sometimes', 'required', 'date'],
-        'waktu_mulai' => ['sometimes', 'required', 'date_format:H:i'],
-        'waktu_selesai' => ['sometimes', 'required', 'date_format:H:i', 'after:waktu_mulai'],
-        'keperluan' => ['sometimes', 'required', 'string', 'max:255'],
-        'status' => ['sometimes', 'string', 'max:50'],
+            'lab_id' => ['sometimes', 'required', 'integer', 'exists:laboratorium,id'],
+            'hari' => ['sometimes', 'required', Rule::in(['senin', 'selasa', 'rabu', 'kamis', 'jumat', 'sabtu'])],
+            'jam_mulai' => ['sometimes', 'required', 'date_format:H:i'],
+            'jam_selesai' => ['sometimes', 'required', 'date_format:H:i'],
+            'kegiatan' => ['sometimes', 'required', 'string', 'max:150'],
+            'penanggung_jawab' => ['sometimes', 'nullable', 'string', 'max:100'],
         ];
     }
 }
