@@ -5,6 +5,7 @@ const userKey = 'labcare_user';
 
 let laboratories = [];
 let computers = [];
+let reservations = [];
 
 const getToken = () => localStorage.getItem(tokenKey);
 const getUser = () => {
@@ -177,12 +178,100 @@ async function loadLaboratories() {
         const response = await api('get', '/api/laboratorium');
         laboratories = response.data;
         renderLaboratories();
+        populateReservationLabs();
     } catch (error) {
         laboratories = [];
         renderLaboratories();
         showToast(validationMessage(error), 'error');
     } finally {
         setLoading('#laboratory-loading', false);
+    }
+}
+
+function populateReservationLabs() {
+    const select = document.querySelector('#reservation-lab');
+    if (!select) return;
+
+    const selectedLab = select.value;
+    select.innerHTML = '<option value="">Pilih laboratorium</option>' + laboratories
+        .filter((item) => item.status !== 'nonaktif')
+        .map((item) => `
+            <option value="${item.id}">
+                ${escapeHtml(item.nama_laboratorium || item.nama_lab)}
+            </option>
+        `)
+        .join('');
+
+    if (selectedLab) select.value = selectedLab;
+}
+
+async function loadReservations() {
+    setLoading('#reservation-loading', true);
+    try {
+        const response = await api('get', '/api/reservations');
+        reservations = response.data.data || [];
+        renderReservations();
+    } catch (error) {
+        reservations = [];
+        renderReservations();
+        showToast(validationMessage(error), 'error');
+    } finally {
+        setLoading('#reservation-loading', false);
+    }
+}
+
+function renderReservations() {
+    const body = document.querySelector('#reservation-table-body');
+    const empty = document.querySelector('#reservation-empty');
+
+    empty.hidden = reservations.length !== 0;
+    body.innerHTML = reservations.map((item) => `
+        <tr>
+            <td>${escapeHtml(item.tanggal_pakai)}</td>
+            <td>${escapeHtml(item.jam_mulai)}-${escapeHtml(item.jam_selesai)}</td>
+            <td>${escapeHtml(item.lab?.nama_laboratorium || item.lab?.nama_lab || '-')}</td>
+            <td>${escapeHtml(item.keperluan)}</td>
+            <td><span class="status">${escapeHtml(item.status)}</span></td>
+        </tr>
+    `).join('');
+}
+
+async function submitReservation(event) {
+    event.preventDefault();
+
+    const button = document.querySelector('#reservation-submit');
+    const errorElement = document.querySelector('#reservation-error');
+    const payload = {
+        lab_id: Number(document.querySelector('#reservation-lab').value),
+        tanggal_pakai: document.querySelector('#reservation-date').value,
+        jam_mulai: document.querySelector('#reservation-start').value,
+        jam_selesai: document.querySelector('#reservation-end').value,
+        keperluan: document.querySelector('#reservation-purpose').value.trim(),
+        jumlah_peserta: Number(document.querySelector('#reservation-participants').value),
+    };
+
+    errorElement.hidden = true;
+    button.disabled = true;
+    button.textContent = 'Memproses...';
+
+    try {
+        await api('post', '/api/reservations', payload);
+        showToast('Reservasi berhasil diajukan dengan status Menunggu.');
+        document.querySelector('#reservation-form').reset();
+        document.querySelector('#reservation-date').value = new Date().toISOString().split('T')[0];
+        await loadReservations();
+    } catch (error) {
+        const data = error.response?.data;
+        const messages = data?.errors
+            ? Object.values(data.errors).flat()
+            : [data?.message || 'Pengajuan reservasi gagal.'];
+
+        errorElement.hidden = false;
+        errorElement.textContent = messages.join(' ');
+        showToast(validationMessage(error), 'error');
+    } finally {
+        button.disabled = false;
+        button.textContent = 'Ajukan reservasi';
     }
 }
 
@@ -202,7 +291,7 @@ async function loadComputers() {
 }
 
 async function loadAll() {
-    await Promise.all([loadDashboard(), loadLaboratories(), loadComputers()]);
+    await Promise.all([loadDashboard(), loadLaboratories(), loadComputers(), loadReservations()]);
     applyRoleControls();
 }
 
@@ -384,6 +473,9 @@ function bindEvents() {
     document.querySelector('#login-form').addEventListener('submit', login);
     document.querySelector('#logout-button').addEventListener('click', logout);
     document.querySelector('#refresh-button').addEventListener('click', loadAll);
+    document.querySelector('#reservation-form').addEventListener('submit', submitReservation);
+    document.querySelector('#reservation-date').min = new Date().toISOString().split('T')[0];
+    document.querySelector('#reservation-date').value = new Date().toISOString().split('T')[0];
 
     document.querySelectorAll('.tab').forEach((tab) => {
         tab.addEventListener('click', () => activateTab(tab.dataset.tab));
