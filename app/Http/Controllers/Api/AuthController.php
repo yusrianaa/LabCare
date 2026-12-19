@@ -7,6 +7,8 @@ use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\Rules\Password;
 
 class AuthController extends Controller
 {
@@ -23,6 +25,11 @@ class AuthController extends Controller
             return response()->json([
                 'message' => 'Email atau password tidak valid.',
             ], 401);
+        }
+        if (! $user->active) {
+            return response()->json([
+                'message' => 'Akun ini dinonaktifkan.',
+            ], 403);
         }
 
         $token = $user->createToken('api-token')->plainTextToken;
@@ -49,5 +56,66 @@ class AuthController extends Controller
         return response()->json([
             'message' => 'Logout berhasil.',
         ], 200);
+    }
+
+    public function profile(Request $request): JsonResponse
+    {
+        $user = $request->user();
+
+        return response()->json([
+            'message' => 'Profil pengguna berhasil diambil.',
+            'data' => [
+                'id' => $user->id,
+                'name' => $user->name,
+                'email' => $user->email,
+                'nim_nidn' => $user->nim_nidn,
+                'role' => $user->role,
+                'active' => $user->active,
+            ],
+        ]);
+    }
+
+    public function updateProfile(Request $request): JsonResponse
+    {
+        $user = $request->user();
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'email' => [
+                'required',
+                'email',
+                'max:255',
+                Rule::unique('users', 'email')->ignore($user->id),
+            ],
+        ]);
+
+        $user->update($validated);
+
+        return response()->json([
+            'message' => 'Profil berhasil diperbarui.',
+            'data' => [
+                'id' => $user->id,
+                'name' => $user->name,
+                'email' => $user->email,
+                'nim_nidn' => $user->nim_nidn,
+                'role' => $user->role,
+                'active' => $user->active,
+            ],
+        ]);
+    }
+
+    public function updatePassword(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'current_password' => ['required', 'current_password:sanctum'],
+            'password' => ['required', 'confirmed', Password::min(8)],
+        ]);
+
+        $user = $request->user();
+        $user->forceFill(['password' => Hash::make($validated['password'])])->save();
+        $user->tokens()->delete();
+
+        return response()->json([
+            'message' => 'Password berhasil diperbarui. Silakan login kembali.',
+        ]);
     }
 }
