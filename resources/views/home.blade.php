@@ -22,9 +22,26 @@
                 </label>
                 <p id="login-error" class="form-error" hidden></p>
                 <button id="login-button" class="button button-primary" type="submit">Masuk</button>
+                <button id="forgot-password-button" class="button button-link" type="button">Lupa password?</button>
             </form>
         </div>
     </section>
+
+    <dialog id="forgot-password-dialog" class="dialog">
+        <div class="dialog-heading">
+            <h2>Lupa password</h2>
+            <button class="icon-button" type="button" data-close-dialog="forgot-password-dialog" aria-label="Tutup">&times;</button>
+        </div>
+        <form id="forgot-password-form" class="form-stack" style="padding:20px;">
+            <p>Masukkan email akun Anda. Sistem akan mengirim tautan reset password.</p>
+            <label>
+                Email
+                <input id="forgot-password-email" type="email" required>
+            </label>
+            <p id="forgot-password-message" class="form-error" hidden></p>
+            <button id="forgot-password-submit" class="button button-primary" type="submit">Kirim tautan reset</button>
+        </form>
+    </dialog>
 
     <section id="app-view" hidden>
         <div class="workspace-header">
@@ -88,6 +105,107 @@
                     </div>
                 </div>
                 <div id="damage-list" class="damage-list"></div>
+            </div>
+
+            <div id="lecturer-dashboard" hidden>
+                <div class="stats-grid lecturer-stats">
+                    <article class="stat-card">
+                        <span class="stat-icon stat-blue">PG</span>
+                        <div>
+                            <p>Reservasi menunggu</p>
+                            <strong id="lecturer-pending-reservations">0</strong>
+                        </div>
+                    </article>
+                    <article class="stat-card">
+                        <span class="stat-icon stat-green">OK</span>
+                        <div>
+                            <p>Reservasi disetujui</p>
+                            <strong id="lecturer-approved-reservations">0</strong>
+                        </div>
+                    </article>
+                    <article class="stat-card">
+                        <span class="stat-icon stat-purple">JD</span>
+                        <div>
+                            <p>Jadwal mendatang</p>
+                            <strong id="lecturer-upcoming-schedules">0</strong>
+                        </div>
+                    </article>
+                    <article class="stat-card">
+                        <span class="stat-icon stat-red">RS</span>
+                        <div>
+                            <p>Total reservasi</p>
+                            <strong id="lecturer-total-reservations">0</strong>
+                        </div>
+                    </article>
+                </div>
+
+                <div class="panel lecturer-upcoming-panel">
+                    <div class="panel-heading">
+                        <div>
+                            <span class="eyebrow">Agenda dosen</span>
+                            <h2>Reservasi mendatang</h2>
+                        </div>
+                        <button class="button button-secondary" type="button" data-go-tab="reservations">Lihat semua</button>
+                    </div>
+                    <div id="lecturer-upcoming-list" class="lecturer-upcoming-list"></div>
+                </div>
+            </div>
+        </div>
+
+        <div id="users-panel" class="tab-panel" hidden>
+            <div class="panel">
+                <div class="panel-heading panel-heading-actions">
+                    <div>
+                        <span class="eyebrow">Administrasi</span>
+                        <h2>Manajemen Akun</h2>
+                    </div>
+                    <button id="add-user-button" class="button button-primary" type="button">Tambah akun</button>
+                </div>
+                <div id="users-loading" class="inline-loading">Memuat akun...</div>
+                <div id="users-empty" class="empty-state" hidden>Belum ada akun.</div>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Nama</th>
+                                <th>Email</th>
+                                <th>Identitas</th>
+                                <th>Role</th>
+                                <th>Status</th>
+                                <th>Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody id="users-table-body"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div id="reports-panel" class="tab-panel" hidden>
+            <div class="panel">
+                <div class="panel-heading panel-heading-actions">
+                    <div>
+                        <span class="eyebrow">Analisis</span>
+                        <h2>Laporan Penggunaan</h2>
+                    </div>
+                    <div class="topbar-actions">
+                        <button id="export-reports-button" class="button button-secondary" type="button">Ekspor CSV</button>
+                        <button id="export-reports-pdf" class="button button-secondary" type="button">Ekspor PDF</button>
+                        <button id="export-reports-xlsx" class="button button-primary" type="button">Ekspor XLSX</button>
+                    </div>
+                </div>
+                <form id="reports-filter-form" class="form-grid" style="padding:22px;">
+                    <label>Tanggal mulai<input id="report-start" type="date"></label>
+                    <label>Tanggal selesai<input id="report-end" type="date"></label>
+                    <label>Laboratorium
+                        <select id="report-laboratory"><option value="">Semua laboratorium</option></select>
+                    </label>
+                    <div class="dialog-actions full-width">
+                        <button class="button button-primary" type="submit">Terapkan filter</button>
+                    </div>
+                </form>
+                <div id="reports-loading" class="inline-loading" hidden>Memuat laporan...</div>
+                <div id="reports-content" class="reports-content"></div>
             </div>
         </div>
 
@@ -186,6 +304,22 @@
                     </div>
                 </div>
 
+                <form id="schedule-form" class="form-grid" style="padding:22px;">
+                    <label class="full-width">Laboratorium
+                        <select id="schedule-laboratory" required>
+                            <option value="">Pilih laboratorium</option>
+                        </select>
+                    </label>
+                    <label>Tanggal penggunaan<input id="schedule-date" type="date" required></label>
+                    <label>Jam mulai<input id="schedule-start" type="time" required></label>
+                    <label>Jam selesai<input id="schedule-end" type="time" required></label>
+                    <label class="full-width">Keperluan<textarea id="schedule-purpose" rows="3" maxlength="1000" required></textarea></label>
+                    <p id="schedule-form-error" class="form-error full-width" hidden></p>
+                    <div class="full-width dialog-actions">
+                        <button id="schedule-submit" class="button button-primary" type="submit">Ajukan jadwal</button>
+                    </div>
+                </form>
+
                 <div id="schedule-loading" class="inline-loading">Memuat jadwal penggunaan...</div>
                 <div id="schedule-empty" class="empty-state" hidden>Belum ada jadwal penggunaan.</div>
                 <div class="table-wrap">
@@ -253,6 +387,12 @@
                         <button id="reservation-submit" class="button button-primary" type="submit">Ajukan reservasi</button>
                     </div>
                 </form>
+                <div class="reservation-status-guide" aria-label="Alur status reservasi">
+                    <span><b>1</b> Ajukan</span>
+                    <span><b>2</b> Menunggu</span>
+                    <span><b>3</b> Diproses petugas</span>
+                    <span><b>4</b> Disetujui atau ditolak</span>
+                </div>
             </div>
 
             <div class="panel">
@@ -317,6 +457,100 @@
                 <button id="laboratory-submit" class="button button-primary" type="submit">Simpan</button>
             </div>
         </form>
+    </dialog>
+
+    <dialog id="user-dialog" class="dialog">
+        <form id="user-form" class="form-grid">
+            <div class="dialog-heading full-width">
+                <h2 id="user-dialog-title">Edit akun</h2>
+                <button class="icon-button" type="button" data-close-dialog="user-dialog" aria-label="Tutup">&times;</button>
+            </div>
+            <input id="user-id" type="hidden">
+            <label class="full-width">Nama<input id="user-name" required maxlength="255"></label>
+            <label class="full-width">Email<input id="user-email" type="email" required maxlength="255"></label>
+            <label>Identitas<input id="user-identity" maxlength="30"></label>
+            <label>Role
+                <select id="user-role" required>
+                    <option value="admin">Admin</option>
+                    <option value="petugas_lab">Petugas Lab</option>
+                    <option value="dosen">Dosen</option>
+                    <option value="mahasiswa">Mahasiswa</option>
+                </select>
+            </label>
+            <label class="full-width">
+                <input id="user-active" type="checkbox"> Akun aktif
+            </label>
+            <div id="user-password-fields" class="full-width form-grid" hidden>
+                <label>Password baru<input id="user-password" type="password" minlength="8" autocomplete="new-password"></label>
+                <label>Konfirmasi password<input id="user-password-confirmation" type="password" minlength="8" autocomplete="new-password"></label>
+            </div>
+            <p id="user-error" class="form-error full-width" hidden></p>
+            <div class="full-width dialog-actions">
+                <button id="reset-user-password-button" class="button button-secondary" type="button">Reset password</button>
+                <button id="user-submit" class="button button-primary" type="submit">Simpan</button>
+            </div>
+        </form>
+    </dialog>
+
+    <dialog id="notification-dialog" class="dialog notification-dialog">
+        <div class="dialog-heading">
+            <h2>Notifikasi</h2>
+            <button class="icon-button" type="button" data-close-dialog="notification-dialog" aria-label="Tutup">&times;</button>
+        </div>
+        <div class="notification-actions">
+            <button id="mark-all-notifications" class="button button-secondary" type="button">Tandai semua dibaca</button>
+        </div>
+        <div id="notification-list" class="notification-list">
+            Memuat notifikasi...
+        </div>
+    </dialog>
+
+    <dialog id="profile-dialog" class="dialog profile-dialog">
+        <div class="dialog-heading">
+            <h2>Profil &amp; Akun</h2>
+            <button class="icon-button" type="button" data-close-dialog="profile-dialog" aria-label="Tutup">&times;</button>
+        </div>
+
+        <div class="profile-dialog-content">
+            <form id="profile-form" class="form-grid">
+                <label class="full-width">
+                    Nama
+                    <input id="profile-name" name="name" required maxlength="255">
+                </label>
+                <label class="full-width">
+                    Email
+                    <input id="profile-email" name="email" type="email" required maxlength="255">
+                </label>
+                <div class="full-width profile-meta">
+                    <span>Identitas: <strong id="profile-identity">-</strong></span>
+                    <span>Role: <strong id="profile-role">-</strong></span>
+                </div>
+                <p id="profile-error" class="form-error full-width" hidden></p>
+                <div class="full-width dialog-actions">
+                    <button id="profile-submit" class="button button-primary" type="submit">Simpan profil</button>
+                </div>
+            </form>
+
+            <form id="password-form" class="form-grid">
+                <h3 class="full-width">Ganti password</h3>
+                <label class="full-width">
+                    Password saat ini
+                    <input id="current-password" name="current_password" type="password" required autocomplete="current-password">
+                </label>
+                <label class="full-width">
+                    Password baru
+                    <input id="new-password" name="password" type="password" minlength="8" required autocomplete="new-password">
+                </label>
+                <label class="full-width">
+                    Konfirmasi password baru
+                    <input id="new-password-confirmation" name="password_confirmation" type="password" minlength="8" required autocomplete="new-password">
+                </label>
+                <p id="password-error" class="form-error full-width" hidden></p>
+                <div class="full-width dialog-actions">
+                    <button id="password-submit" class="button button-secondary" type="submit">Ganti password</button>
+                </div>
+            </form>
+        </div>
     </dialog>
 
     <dialog id="computer-dialog" class="dialog">
