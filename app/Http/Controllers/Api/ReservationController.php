@@ -9,6 +9,7 @@ use App\Models\LabSchedule;
 use App\Models\Laboratory;
 use App\Models\Reservation;
 use App\Models\UsageSchedule;
+use App\Notifications\ReservationStatusNotification;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -262,6 +263,7 @@ class ReservationController extends Controller
                 'status' => 'approved',
                 'approved_by' => $request->user()->getAuthIdentifier(),
             ]);
+            $reservation->user->notify(new ReservationStatusNotification($reservation, 'approved'));
 
             return response()->json([
                 'message' => 'Reservasi berhasil disetujui.',
@@ -288,6 +290,7 @@ class ReservationController extends Controller
                 'status' => 'rejected',
                 'approved_by' => $request->user()->getAuthIdentifier(),
             ]);
+            $reservation->user->notify(new ReservationStatusNotification($reservation, 'rejected'));
 
             return response()->json([
                 'message' => 'Reservasi berhasil ditolak.',
@@ -313,6 +316,7 @@ class ReservationController extends Controller
             $reservation->update([
                 'status' => 'completed',
             ]);
+            $reservation->user->notify(new ReservationStatusNotification($reservation, 'completed'));
 
             return response()->json([
                 'message' => 'Reservasi telah ditandai selesai (completed).',
