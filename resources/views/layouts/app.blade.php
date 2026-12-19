@@ -20,33 +20,49 @@
 
         <nav class="sidebar-nav" aria-label="Navigasi utama">
             <span class="sidebar-section-label">Menu Utama</span>
-            <button class="sidebar-link tab is-active" type="button" data-tab="dashboard">
+            <button class="sidebar-link tab is-active" type="button" data-tab="dashboard" data-nav-roles="admin,petugas_lab,dosen,mahasiswa">
                 <span class="sidebar-icon" aria-hidden="true">▦</span>
                 <span>Dashboard</span>
             </button>
 
-            <span class="sidebar-section-label">Operasional</span>
-            <button class="sidebar-link tab" type="button" data-tab="laboratories">
+            <span class="sidebar-section-label" data-nav-section="operational">Operasional</span>
+            <button class="sidebar-link tab" type="button" data-tab="laboratories" data-nav-roles="admin,petugas_lab">
                 <span class="sidebar-icon" aria-hidden="true">▤</span>
                 <span>Laboratorium</span>
             </button>
-            <button class="sidebar-link tab" type="button" data-tab="computers">
+            <button class="sidebar-link tab" type="button" data-tab="computers" data-nav-roles="admin,petugas_lab">
                 <span class="sidebar-icon" aria-hidden="true">▰</span>
                 <span>Komputer</span>
             </button>
-            <button class="sidebar-link tab" type="button" data-tab="schedules">
+            <button class="sidebar-link tab" type="button" data-tab="schedules" data-nav-roles="admin,petugas_lab,dosen,mahasiswa">
                 <span class="sidebar-icon" aria-hidden="true">◷</span>
                 <span>Jadwal Penggunaan</span>
             </button>
 
-            <span class="sidebar-section-label">Transaksi</span>
-            <button class="sidebar-link tab" type="button" data-tab="reservations">
+            <span class="sidebar-section-label" data-nav-section="transaction">Transaksi</span>
+            <button class="sidebar-link tab" type="button" data-tab="reservations" data-nav-roles="admin,petugas_lab,dosen,mahasiswa">
                 <span class="sidebar-icon" aria-hidden="true">▧</span>
                 <span>Reservasi</span>
+            </button>
+            <button class="sidebar-link tab" type="button" data-tab="users" data-nav-roles="admin">
+                <span class="sidebar-icon" aria-hidden="true">●</span>
+                <span>Manajemen Akun</span>
+            </button>
+            <button class="sidebar-link tab" type="button" data-tab="reports" data-nav-roles="admin,petugas_lab">
+                <span class="sidebar-icon" aria-hidden="true">▥</span>
+                <span>Laporan</span>
+            </button>
+            <button id="profile-button" class="sidebar-link" type="button">
+                <span class="sidebar-icon" aria-hidden="true">⚙</span>
+                <span>Profil &amp; Akun</span>
             </button>
         </nav>
 
         <div class="sidebar-user">
+            <button id="notification-button" class="notification-button" type="button" aria-label="Notifikasi" hidden>
+                <span aria-hidden="true">🔔</span>
+                <b id="notification-badge" hidden>0</b>
+            </button>
             <span id="user-avatar" class="sidebar-avatar" hidden></span>
             <div id="user-summary" class="user-summary" hidden></div>
             <button id="logout-button" class="sidebar-logout" type="button" hidden aria-label="Keluar">

@@ -15,6 +15,6 @@ class ExampleTest extends TestCase
         $response = $this->get('/');
 
         $response->assertOk()
-            ->assertSee('Fondasi halaman aplikasi siap digunakan.');
+            ->assertSee('Masuk ke dashboard');
     }
 }

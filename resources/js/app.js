@@ -6,6 +6,8 @@ const userKey = 'labcare_user';
 let laboratories = [];
 let computers = [];
 let reservations = [];
+let usageSchedules = [];
+let users = [];
 
 const getToken = () => localStorage.getItem(tokenKey);
 const getUser = () => {
@@ -86,11 +88,13 @@ function renderUser() {
     const summary = document.querySelector('#user-summary');
     const avatar = document.querySelector('#user-avatar');
     const logoutButton = document.querySelector('#logout-button');
+    const notificationButton = document.querySelector('#notification-button');
 
     if (!user) {
         summary.hidden = true;
         avatar.hidden = true;
         logoutButton.hidden = true;
+        notificationButton.hidden = true;
         return;
     }
 
@@ -110,6 +114,59 @@ function renderUser() {
     `;
     summary.hidden = false;
     logoutButton.hidden = false;
+    notificationButton.hidden = false;
+}
+
+async function loadNotifications(openDialog = false) {
+    if (!getToken()) return;
+
+    try {
+        const response = await api('get', '/api/notifications');
+        const notifications = response.data.data || [];
+        const unreadCount = response.data.unread_count || 0;
+        const badge = document.querySelector('#notification-badge');
+        badge.textContent = unreadCount > 99 ? '99+' : unreadCount;
+        badge.hidden = unreadCount === 0;
+
+        const list = document.querySelector('#notification-list');
+        list.innerHTML = notifications.length
+            ? notifications.map((item) => {
+                const data = item.data || {};
+                return `
+                    <button class="notification-item ${item.read_at ? '' : 'is-unread'}" type="button" data-notification-id="${escapeHtml(item.id)}">
+                        <span>
+                            <strong>${escapeHtml(data.title || 'Status Reservasi')}</strong>
+                            <span>${escapeHtml(data.message || '-')}</span>
+                        </span>
+                        ${item.read_at ? '' : '<b>Belum dibaca</b>'}
+                    </button>
+                `;
+            }).join('')
+            : '<p class="muted notification-empty">Belum ada notifikasi.</p>';
+
+        if (openDialog) document.querySelector('#notification-dialog').showModal();
+    } catch (error) {
+        showToast(validationMessage(error), 'error');
+    }
+}
+
+async function markNotificationRead(id) {
+    try {
+        await api('post', `/api/notifications/${encodeURIComponent(id)}/read`);
+        await loadNotifications();
+    } catch (error) {
+        showToast(validationMessage(error), 'error');
+    }
+}
+
+async function markAllNotificationsRead() {
+    try {
+        await api('post', '/api/notifications/read-all');
+        await loadNotifications();
+        showToast('Semua notifikasi ditandai sudah dibaca.');
+    } catch (error) {
+        showToast(validationMessage(error), 'error');
+    }
 }
 
 async function login(event) {
@@ -140,6 +197,29 @@ async function login(event) {
     }
 }
 
+async function submitForgotPassword(event) {
+    event.preventDefault();
+    const button = document.querySelector('#forgot-password-submit');
+    const message = document.querySelector('#forgot-password-message');
+    message.hidden = true;
+    button.disabled = true;
+
+    try {
+        const response = await window.axios.post('/api/forgot-password', {
+            email: document.querySelector('#forgot-password-email').value,
+        });
+        message.className = 'form-success';
+        message.textContent = response.data.message;
+        message.hidden = false;
+    } catch (error) {
+        message.className = 'form-error';
+        message.textContent = validationMessage(error);
+        message.hidden = false;
+    } finally {
+        button.disabled = false;
+    }
+}
+
 async function logout() {
     try {
         if (getToken()) await api('post', '/api/logout');
@@ -151,12 +231,115 @@ async function logout() {
     }
 }
 
+async function openProfileDialog() {
+    const dialog = document.querySelector('#profile-dialog');
+    const errorElement = document.querySelector('#profile-error');
+    errorElement.hidden = true;
+
+    try {
+        const response = await api('get', '/api/profile');
+        const profile = response.data.data;
+        document.querySelector('#profile-name').value = profile.name || '';
+        document.querySelector('#profile-email').value = profile.email || '';
+        document.querySelector('#profile-identity').textContent = profile.nim_nidn || '-';
+        document.querySelector('#profile-role').textContent = getRoleLabel(profile.role);
+        dialog.showModal();
+    } catch (error) {
+        showToast(validationMessage(error), 'error');
+    }
+}
+
+async function submitProfile(event) {
+    event.preventDefault();
+    const button = document.querySelector('#profile-submit');
+    const errorElement = document.querySelector('#profile-error');
+    button.disabled = true;
+    errorElement.hidden = true;
+
+    try {
+        const response = await api('put', '/api/profile', {
+            name: document.querySelector('#profile-name').value.trim(),
+            email: document.querySelector('#profile-email').value.trim(),
+        });
+        const profile = response.data.data;
+        localStorage.setItem(userKey, JSON.stringify(profile));
+        renderUser();
+        showToast('Profil berhasil diperbarui.');
+    } catch (error) {
+        errorElement.hidden = false;
+        errorElement.textContent = validationMessage(error);
+    } finally {
+        button.disabled = false;
+    }
+}
+
+async function submitPassword(event) {
+    event.preventDefault();
+    const button = document.querySelector('#password-submit');
+    const errorElement = document.querySelector('#password-error');
+    const password = document.querySelector('#new-password').value;
+    const confirmation = document.querySelector('#new-password-confirmation').value;
+
+    errorElement.hidden = true;
+    if (password.length < 8) {
+        errorElement.textContent = 'Password baru minimal 8 karakter.';
+        errorElement.hidden = false;
+        return;
+    }
+    if (password !== confirmation) {
+        errorElement.textContent = 'Konfirmasi password baru tidak sama.';
+        errorElement.hidden = false;
+        return;
+    }
+
+    button.disabled = true;
+    try {
+        await api('put', '/api/password', {
+            current_password: document.querySelector('#current-password').value,
+            password,
+            password_confirmation: confirmation,
+        });
+        document.querySelector('#profile-dialog').close();
+        clearSession();
+        showToast('Password berhasil diperbarui. Silakan login kembali.');
+    } catch (error) {
+        errorElement.hidden = false;
+        errorElement.textContent = validationMessage(error);
+    } finally {
+        button.disabled = false;
+    }
+}
+
 function showLoginState() {
     const loggedIn = Boolean(getToken() && getUser());
     document.body.dataset.auth = loggedIn ? 'authenticated' : 'guest';
     document.querySelector('#login-view').hidden = loggedIn;
     document.querySelector('#app-view').hidden = !loggedIn;
     renderUser();
+    if (loggedIn) applyNavigationRole();
+}
+
+function applyNavigationRole() {
+    const role = getUser()?.role;
+    let activeTabIsAllowed = false;
+
+    document.querySelectorAll('[data-nav-roles]').forEach((item) => {
+        const roles = item.dataset.navRoles.split(',');
+        const allowed = roles.includes(role);
+        item.hidden = !allowed;
+        if (allowed && item.classList.contains('is-active')) activeTabIsAllowed = true;
+    });
+
+    document.querySelectorAll('[data-nav-section]').forEach((section) => {
+        const followingButtons = section.nextElementSibling ? section.parentElement.querySelectorAll('.tab') : [];
+        section.hidden = !Array.from(followingButtons).some((button) =>
+            !button.hidden && (section.dataset.navSection === 'operational'
+                ? ['laboratories', 'computers', 'schedules'].includes(button.dataset.tab)
+                : button.dataset.tab === 'reservations')
+        );
+    });
+
+    if (!activeTabIsAllowed) activateTab('dashboard');
 }
 
 async function loadDashboard() {
@@ -164,11 +347,20 @@ async function loadDashboard() {
     const cards = document.querySelector('#dashboard-cards');
     const errorElement = document.querySelector('#dashboard-error');
     const damageSummary = document.querySelector('#damage-summary');
+    const lecturerDashboard = document.querySelector('#lecturer-dashboard');
 
     loading.hidden = false;
     cards.hidden = true;
     damageSummary.hidden = true;
+    lecturerDashboard.hidden = true;
     errorElement.hidden = true;
+
+    if (getUser()?.role === 'dosen') {
+        loading.hidden = true;
+        lecturerDashboard.hidden = false;
+        renderLecturerDashboard();
+        return;
+    }
 
     try {
         const response = await api('get', '/api/dashboard/statistik');
@@ -204,6 +396,7 @@ async function loadLaboratories() {
         laboratories = response.data;
         renderLaboratories();
         populateReservationLabs();
+        populateScheduleLaboratories();
         populateReservationComputers(document.querySelector('#reservation-lab')?.value || '');
     } catch (error) {
         laboratories = [];
@@ -229,6 +422,22 @@ function populateReservationLabs() {
         .join('');
 
     if (selectedLab) select.value = selectedLab;
+}
+
+function populateScheduleLaboratories() {
+    const select = document.querySelector('#schedule-laboratory');
+    const reportSelect = document.querySelector('#report-laboratory');
+    if (!select || !reportSelect) return;
+
+    const options = laboratories
+        .filter((item) => item.status !== 'nonaktif')
+        .map((item) => `
+            <option value="${item.id}">
+                ${escapeHtml(item.nama_laboratorium || item.nama_lab)}
+            </option>
+        `).join('');
+    select.innerHTML = '<option value="">Pilih laboratorium</option>' + options;
+    reportSelect.innerHTML = '<option value="">Semua laboratorium</option>' + options;
 }
 
 function populateReservationComputers(labId = '') {
@@ -275,12 +484,12 @@ async function loadSchedules() {
     setLoading('#schedule-loading', true);
     try {
         const response = await api('get', '/api/jadwal-penggunaan');
-        const schedules = response.data.data || [];
+        usageSchedules = response.data.data || [];
         const body = document.querySelector('#schedule-table-body');
         const empty = document.querySelector('#schedule-empty');
 
-        empty.hidden = schedules.length > 0;
-        body.innerHTML = schedules.map((item) => {
+        empty.hidden = usageSchedules.length > 0;
+        body.innerHTML = usageSchedules.map((item) => {
             const laboratory = item.laboratorium || item.laboratory || {};
             const user = item.pengguna || item.user || {};
             const statusLabels = {
@@ -309,6 +518,179 @@ async function loadSchedules() {
     } finally {
         setLoading('#schedule-loading', false);
     }
+}
+
+async function submitSchedule(event) {
+    event.preventDefault();
+    const errorElement = document.querySelector('#schedule-form-error');
+    const button = document.querySelector('#schedule-submit');
+    const start = document.querySelector('#schedule-start').value;
+    const end = document.querySelector('#schedule-end').value;
+    errorElement.hidden = true;
+
+    if (end <= start) {
+        errorElement.textContent = 'Jam selesai harus lebih besar dari jam mulai.';
+        errorElement.hidden = false;
+        return;
+    }
+
+    button.disabled = true;
+    try {
+        await api('post', '/api/jadwal-penggunaan', {
+            laboratorium_id: Number(document.querySelector('#schedule-laboratory').value),
+            tanggal_penggunaan: document.querySelector('#schedule-date').value,
+            waktu_mulai: start,
+            waktu_selesai: end,
+            keperluan: document.querySelector('#schedule-purpose').value.trim(),
+        });
+        showToast('Jadwal penggunaan berhasil diajukan.');
+        document.querySelector('#schedule-form').reset();
+        document.querySelector('#schedule-date').value = new Date().toISOString().split('T')[0];
+        await loadSchedules();
+        await loadDashboard();
+    } catch (error) {
+        errorElement.textContent = validationMessage(error);
+        errorElement.hidden = false;
+    } finally {
+        button.disabled = false;
+    }
+}
+
+let currentReports = null;
+
+async function loadReports() {
+    if (!['admin', 'petugas_lab'].includes(getUser()?.role)) return;
+    const loading = document.querySelector('#reports-loading');
+    loading.hidden = false;
+    const params = new URLSearchParams();
+    const start = document.querySelector('#report-start').value;
+    const end = document.querySelector('#report-end').value;
+    const laboratory = document.querySelector('#report-laboratory').value;
+    if (start) params.set('tanggal_mulai', start);
+    if (end) params.set('tanggal_selesai', end);
+    if (laboratory) params.set('laboratorium_id', laboratory);
+
+    try {
+        const response = await api('get', `/api/dashboard/rekap${params.size ? `?${params}` : ''}`);
+        currentReports = response.data;
+        renderReports(currentReports);
+    } catch (error) {
+        showToast(validationMessage(error), 'error');
+    } finally {
+        loading.hidden = true;
+    }
+}
+
+function renderReports(report) {
+    const rekap = report.rekap || {};
+    const section = (title, items, labelKey) => `
+        <section class="report-section">
+            <h3>${escapeHtml(title)}</h3>
+            ${(items || []).map((item) => `
+                <div><span>${escapeHtml(item[labelKey] || item.status || item.kondisi || '-')}</span><strong>${item.total}</strong></div>
+            `).join('') || '<p class="muted">Tidak ada data.</p>'}
+        </section>
+    `;
+    document.querySelector('#reports-content').innerHTML = `
+        <div class="reports-grid">
+            ${section('Penggunaan per laboratorium', rekap.penggunaan_laboratorium, 'nama_laboratorium')}
+            ${section('Status penggunaan', rekap.status_penggunaan, 'status')}
+            ${section('Kondisi komputer', rekap.kondisi_komputer, 'kondisi')}
+            ${section('Kerusakan', rekap.kerusakan, 'status')}
+        </div>
+    `;
+}
+
+function exportReportsCsv() {
+    if (!currentReports) return;
+    const rekap = currentReports.rekap || {};
+    const rows = [['Kategori', 'Label', 'Jumlah']];
+    const addRows = (category, items, labelKey) => items.forEach((item) =>
+        rows.push([category, item[labelKey] || item.status || item.kondisi || '-', item.total])
+    );
+    addRows('Penggunaan per laboratorium', rekap.penggunaan_laboratorium || [], 'nama_laboratorium');
+    addRows('Status penggunaan', rekap.status_penggunaan || [], 'status');
+    addRows('Kondisi komputer', rekap.kondisi_komputer || [], 'kondisi');
+    addRows('Kerusakan', rekap.kerusakan || [], 'status');
+    const csv = rows.map((row) => row.map((cell) => `"${String(cell ?? '').replaceAll('"', '""')}"`).join(',')).join('\n');
+    const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `labcare-laporan-${new Date().toISOString().slice(0, 10)}.csv`;
+    link.click();
+    URL.revokeObjectURL(url);
+}
+
+function reportExportQuery() {
+    const params = new URLSearchParams();
+    const start = document.querySelector('#report-start').value;
+    const end = document.querySelector('#report-end').value;
+    const laboratory = document.querySelector('#report-laboratory').value;
+    if (start) params.set('tanggal_mulai', start);
+    if (end) params.set('tanggal_selesai', end);
+    if (laboratory) params.set('laboratorium_id', laboratory);
+    return params.toString();
+}
+
+async function downloadReport(format) {
+    const query = reportExportQuery();
+    const response = await window.axios.get(`/api/dashboard/rekap/export/${format}${query ? `?${query}` : ''}`, {
+        responseType: 'blob',
+        headers: { Authorization: `Bearer ${getToken()}`, Accept: '*/*' },
+    });
+    const url = URL.createObjectURL(response.data);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `labcare-laporan.${format === 'xlsx' ? 'xlsx' : 'pdf'}`;
+    link.click();
+    URL.revokeObjectURL(url);
+}
+
+function renderLecturerDashboard() {
+    if (getUser()?.role !== 'dosen') return;
+
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+
+    const pending = reservations.filter((item) => item.status === 'pending').length;
+    const approved = reservations.filter((item) => item.status === 'approved').length;
+    const upcomingReservations = reservations
+        .filter((item) => {
+            if (!item.tanggal_pakai) return false;
+            const date = new Date(`${item.tanggal_pakai}T00:00:00`);
+            return date >= today && ['pending', 'approved'].includes(item.status);
+        })
+        .sort((a, b) => `${a.tanggal_pakai} ${a.jam_mulai}`.localeCompare(`${b.tanggal_pakai} ${b.jam_mulai}`));
+
+    const upcomingSchedules = usageSchedules.filter((item) => {
+        if (!item.tanggal_penggunaan) return false;
+        const date = new Date(`${item.tanggal_penggunaan}T00:00:00`);
+        return date >= today && !['ditolak', 'dibatalkan', 'selesai'].includes(item.status);
+    }).length;
+
+    document.querySelector('#lecturer-pending-reservations').textContent = pending;
+    document.querySelector('#lecturer-approved-reservations').textContent = approved;
+    document.querySelector('#lecturer-upcoming-schedules').textContent = upcomingSchedules;
+    document.querySelector('#lecturer-total-reservations').textContent = reservations.length;
+
+    const statusLabels = {
+        pending: 'Menunggu',
+        approved: 'Disetujui',
+        rejected: 'Ditolak',
+        completed: 'Selesai',
+    };
+    const upcomingList = document.querySelector('#lecturer-upcoming-list');
+    upcomingList.innerHTML = upcomingReservations.length
+        ? upcomingReservations.slice(0, 5).map((item) => `
+            <article class="lecturer-upcoming-item">
+                <div>
+                    <strong>${escapeHtml(item.lab?.nama_laboratorium || item.lab?.nama_lab || 'Laboratorium')}</strong>
+                    <span>${escapeHtml(item.tanggal_pakai)} &middot; ${escapeHtml(item.jam_mulai)}-${escapeHtml(item.jam_selesai)}</span>
+                </div>
+                <span class="status">${escapeHtml(statusLabels[item.status] || item.status)}</span>
+            </article>
+        `).join('')
+        : '<p class="muted lecturer-empty">Belum ada reservasi mendatang.</p>';
 }
 
 function renderReservations() {
@@ -353,6 +735,18 @@ async function openReservationDetail(id) {
         const computersText = (item.details || []).map((detail) =>
             detail.lab_computer?.kode_komputer || detail.lab_computer?.nomor_unit || detail.lab_computer_id
         ).join(', ') || '-';
+        const statusLabels = {
+            pending: 'Menunggu persetujuan',
+            approved: 'Disetujui',
+            rejected: 'Ditolak',
+            completed: 'Selesai',
+        };
+        const statusDescriptions = {
+            pending: 'Pengajuan sudah diterima dan menunggu petugas memproses.',
+            approved: 'Reservasi disetujui dan dapat digunakan sesuai jadwal.',
+            rejected: 'Reservasi ditolak. Hubungi petugas untuk informasi lebih lanjut.',
+            completed: 'Penggunaan laboratorium telah ditandai selesai.',
+        };
         content.innerHTML = `
             <dl class="detail-list">
                 <dt>Pemohon</dt><dd>${escapeHtml(item.user?.name || '-')}</dd>
@@ -361,7 +755,11 @@ async function openReservationDetail(id) {
                 <dt>Jam</dt><dd>${escapeHtml(item.jam_mulai)}-${escapeHtml(item.jam_selesai)}</dd>
                 <dt>Keperluan</dt><dd>${escapeHtml(item.keperluan || '-')}</dd>
                 <dt>Komputer</dt><dd>${escapeHtml(computersText)}</dd>
-                <dt>Status</dt><dd>${escapeHtml(item.status || '-')}</dd>
+                <dt>Status</dt>
+                <dd>
+                    <strong>${escapeHtml(statusLabels[item.status] || item.status || '-')}</strong>
+                    <div class="muted">${escapeHtml(statusDescriptions[item.status] || '-')}</div>
+                </dd>
             </dl>
         `;
     } catch (error) {
@@ -386,13 +784,41 @@ async function submitReservation(event) {
 
     const button = document.querySelector('#reservation-submit');
     const errorElement = document.querySelector('#reservation-error');
+    const labId = Number(document.querySelector('#reservation-lab').value);
+    const date = document.querySelector('#reservation-date').value;
+    const start = document.querySelector('#reservation-start').value;
+    const end = document.querySelector('#reservation-end').value;
+    const participants = Number(document.querySelector('#reservation-participants').value);
+    const laboratory = laboratories.find((item) => item.id === labId);
+
+    if (!labId || !date || !start || !end) {
+        errorElement.textContent = 'Lengkapi laboratorium, tanggal, jam mulai, dan jam selesai.';
+        errorElement.hidden = false;
+        return;
+    }
+    if (date < new Date().toISOString().split('T')[0]) {
+        errorElement.textContent = 'Tanggal pemakaian tidak boleh di masa lalu.';
+        errorElement.hidden = false;
+        return;
+    }
+    if (end <= start) {
+        errorElement.textContent = 'Jam selesai harus lebih besar dari jam mulai.';
+        errorElement.hidden = false;
+        return;
+    }
+    if (laboratory && participants > Number(laboratory.kapasitas || 0)) {
+        errorElement.textContent = `Jumlah peserta melebihi kapasitas laboratorium (${laboratory.kapasitas} orang).`;
+        errorElement.hidden = false;
+        return;
+    }
+
     const payload = {
-        lab_id: Number(document.querySelector('#reservation-lab').value),
-        tanggal_pakai: document.querySelector('#reservation-date').value,
-        jam_mulai: document.querySelector('#reservation-start').value,
-        jam_selesai: document.querySelector('#reservation-end').value,
+        lab_id: labId,
+        tanggal_pakai: date,
+        jam_mulai: start,
+        jam_selesai: end,
         keperluan: document.querySelector('#reservation-purpose').value.trim(),
-        jumlah_peserta: Number(document.querySelector('#reservation-participants').value),
+        jumlah_peserta: participants,
     };
     payload.computers = [...document.querySelectorAll('input[name="reservation-computer"]:checked')]
         .map((input) => ({ lab_computer_id: Number(input.value), catatan_kondisi: null }));
@@ -408,6 +834,7 @@ async function submitReservation(event) {
         document.querySelector('#reservation-date').value = new Date().toISOString().split('T')[0];
         populateReservationComputers();
         await loadReservations();
+        await loadDashboard();
     } catch (error) {
         const data = error.response?.data;
         const messages = data?.errors
@@ -440,8 +867,135 @@ async function loadComputers() {
 }
 
 async function loadAll() {
-    await Promise.all([loadDashboard(), loadLaboratories(), loadComputers(), loadSchedules(), loadReservations()]);
+    await Promise.all([loadDashboard(), loadLaboratories(), loadComputers(), loadSchedules(), loadReservations(), loadUsers()]);
+    renderLecturerDashboard();
     applyRoleControls();
+    await loadNotifications();
+}
+
+async function loadUsers() {
+    if (getUser()?.role !== 'admin') return;
+    setLoading('#users-loading', true);
+    try {
+        const response = await api('get', '/api/users');
+        users = response.data.data || [];
+        renderUsers();
+    } catch (error) {
+        users = [];
+        renderUsers();
+        showToast(validationMessage(error), 'error');
+    } finally {
+        setLoading('#users-loading', false);
+    }
+}
+
+function renderUsers() {
+    const body = document.querySelector('#users-table-body');
+    const empty = document.querySelector('#users-empty');
+    empty.hidden = users.length > 0;
+    const roleLabels = {
+        admin: 'Admin',
+        petugas_lab: 'Petugas Lab',
+        dosen: 'Dosen',
+        mahasiswa: 'Mahasiswa',
+    };
+    body.innerHTML = users.map((item) => `
+        <tr>
+            <td><strong>${escapeHtml(item.name)}</strong></td>
+            <td>${escapeHtml(item.email)}</td>
+            <td>${escapeHtml(item.nim_nidn || '-')}</td>
+            <td>${escapeHtml(roleLabels[item.role] || item.role)}</td>
+            <td><span class="status">${item.active ? 'Aktif' : 'Nonaktif'}</span></td>
+            <td><button class="table-action" type="button" data-edit-user="${item.id}">Edit</button></td>
+        </tr>
+    `).join('');
+}
+
+function openUserDialog(id) {
+    const isCreate = id == null;
+    document.querySelector('#user-dialog-title').textContent = isCreate ? 'Tambah akun' : 'Edit akun';
+    document.querySelector('#user-password-fields').hidden = !isCreate;
+    document.querySelector('#reset-user-password-button').hidden = isCreate;
+    document.querySelector('#user-submit').textContent = isCreate ? 'Buat akun' : 'Simpan';
+
+    if (isCreate) {
+        document.querySelector('#user-id').value = '';
+        document.querySelector('#user-name').value = '';
+        document.querySelector('#user-email').value = '';
+        document.querySelector('#user-identity').value = '';
+        document.querySelector('#user-role').value = 'mahasiswa';
+        document.querySelector('#user-active').checked = true;
+        document.querySelector('#user-password').value = '';
+        document.querySelector('#user-password-confirmation').value = '';
+        document.querySelector('#user-error').hidden = true;
+        document.querySelector('#user-dialog').showModal();
+        return;
+    }
+
+    const user = users.find((item) => item.id === Number(id));
+    if (!user) return;
+    document.querySelector('#user-id').value = user.id;
+    document.querySelector('#user-name').value = user.name || '';
+    document.querySelector('#user-email').value = user.email || '';
+    document.querySelector('#user-identity').value = user.nim_nidn || '';
+    document.querySelector('#user-role').value = user.role;
+    document.querySelector('#user-active').checked = Boolean(user.active);
+    document.querySelector('#user-error').hidden = true;
+    document.querySelector('#user-dialog').showModal();
+}
+
+async function submitUser(event) {
+    event.preventDefault();
+    const id = document.querySelector('#user-id').value;
+    const errorElement = document.querySelector('#user-error');
+    errorElement.hidden = true;
+    try {
+        const payload = {
+            name: document.querySelector('#user-name').value.trim(),
+            email: document.querySelector('#user-email').value.trim(),
+            nim_nidn: document.querySelector('#user-identity').value.trim() || null,
+            role: document.querySelector('#user-role').value,
+            active: document.querySelector('#user-active').checked,
+        };
+
+        if (!id) {
+            payload.password = document.querySelector('#user-password').value;
+            payload.password_confirmation = document.querySelector('#user-password-confirmation').value;
+            if (payload.password !== payload.password_confirmation) {
+                errorElement.textContent = 'Konfirmasi password tidak sama.';
+                errorElement.hidden = false;
+                return;
+            }
+            await api('post', '/api/users', payload);
+        } else {
+            await api('put', `/api/users/${id}`, payload);
+        }
+        document.querySelector('#user-dialog').close();
+        showToast(id ? 'Akun berhasil diperbarui.' : 'Akun berhasil dibuat.');
+        await loadUsers();
+    } catch (error) {
+        errorElement.hidden = false;
+        errorElement.textContent = validationMessage(error);
+    }
+}
+
+async function resetUserPassword() {
+    const id = document.querySelector('#user-id').value;
+    const password = window.prompt('Masukkan password baru minimal 8 karakter:');
+    if (!password) return;
+    if (password.length < 8) {
+        showToast('Password baru minimal 8 karakter.', 'error');
+        return;
+    }
+    try {
+        await api('put', `/api/users/${id}/reset-password`, {
+            password,
+            password_confirmation: password,
+        });
+        showToast('Password akun berhasil direset.');
+    } catch (error) {
+        showToast(validationMessage(error), 'error');
+    }
 }
 
 function renderLaboratories() {
@@ -623,6 +1177,8 @@ function activateTab(tabName) {
         computers: ['Komputer', 'Data Komputer', 'Pantau perangkat, kondisi, dan penempatan komputer laboratorium.'],
         schedules: ['Jadwal Penggunaan', 'Jadwal Penggunaan', 'Lihat jadwal dan riwayat penggunaan laboratorium.'],
         reservations: ['Reservasi', 'Manajemen Reservasi', 'Ajukan dan kelola pemesanan penggunaan laboratorium.'],
+        users: ['Akun', 'Manajemen Akun', 'Kelola pengguna, role, status aktif, dan password akun.'],
+        reports: ['Laporan', 'Laporan Penggunaan', 'Tinjau rekap penggunaan, kondisi perangkat, dan kerusakan.'],
     }[tabName];
 
     if (tabContent) {
@@ -630,19 +1186,50 @@ function activateTab(tabName) {
         document.querySelector('#page-title').textContent = tabContent[1];
         document.querySelector('#page-description').textContent = tabContent[2];
     }
+    if (tabName === 'reports') loadReports();
 }
 
 function bindEvents() {
     document.querySelector('#login-form').addEventListener('submit', login);
+    document.querySelector('#schedule-form').addEventListener('submit', submitSchedule);
+    document.querySelector('#reports-filter-form').addEventListener('submit', (event) => {
+        event.preventDefault();
+        loadReports();
+    });
+    document.querySelector('#export-reports-button').addEventListener('click', exportReportsCsv);
+    document.querySelector('#export-reports-pdf').addEventListener('click', () => downloadReport('pdf'));
+    document.querySelector('#export-reports-xlsx').addEventListener('click', () => downloadReport('xlsx'));
+    document.querySelector('#forgot-password-button').addEventListener('click', () => {
+        document.querySelector('#forgot-password-email').value = document.querySelector('#login-email').value;
+        document.querySelector('#forgot-password-dialog').showModal();
+    });
+    document.querySelector('#forgot-password-form').addEventListener('submit', submitForgotPassword);
     document.querySelector('#logout-button').addEventListener('click', logout);
+    document.querySelector('#notification-button').addEventListener('click', () => loadNotifications(true));
+    document.querySelector('#mark-all-notifications').addEventListener('click', markAllNotificationsRead);
+    document.querySelector('#notification-list').addEventListener('click', (event) => {
+        const item = event.target.closest('[data-notification-id]');
+        if (item) markNotificationRead(item.dataset.notificationId);
+    });
+    document.querySelector('#profile-button').addEventListener('click', openProfileDialog);
+    document.querySelector('#profile-form').addEventListener('submit', submitProfile);
+    document.querySelector('#password-form').addEventListener('submit', submitPassword);
+    document.querySelector('#user-form').addEventListener('submit', submitUser);
+    document.querySelector('#reset-user-password-button').addEventListener('click', resetUserPassword);
+    document.querySelector('#add-user-button').addEventListener('click', () => openUserDialog());
     document.querySelector('#refresh-button').addEventListener('click', loadAll);
     document.querySelector('#reservation-form').addEventListener('submit', submitReservation);
     document.querySelector('#reservation-lab').addEventListener('change', (event) => populateReservationComputers(event.target.value));
     document.querySelector('#reservation-date').min = new Date().toISOString().split('T')[0];
     document.querySelector('#reservation-date').value = new Date().toISOString().split('T')[0];
+    document.querySelector('#schedule-date').min = new Date().toISOString().split('T')[0];
+    document.querySelector('#schedule-date').value = new Date().toISOString().split('T')[0];
 
     document.querySelectorAll('.tab').forEach((tab) => {
         tab.addEventListener('click', () => activateTab(tab.dataset.tab));
+    });
+    document.querySelectorAll('[data-go-tab]').forEach((button) => {
+        button.addEventListener('click', () => activateTab(button.dataset.goTab));
     });
 
     document.querySelector('#laboratory-search').addEventListener('input', renderLaboratories);
@@ -682,6 +1269,11 @@ function bindEvents() {
         const deleteButton = event.target.closest('[data-delete-computer]');
         if (editButton) openComputerDialog(computers.find((item) => item.id === Number(editButton.dataset.editComputer)));
         if (deleteButton) deleteComputer(Number(deleteButton.dataset.deleteComputer));
+    });
+
+    document.querySelector('#users-table-body').addEventListener('click', (event) => {
+        const editButton = event.target.closest('[data-edit-user]');
+        if (editButton) openUserDialog(editButton.dataset.editUser);
     });
 
     document.querySelector('#reservation-table-body').addEventListener('click', (event) => {

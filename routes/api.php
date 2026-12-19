@@ -4,7 +4,11 @@ use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\LabComputerController;
 use App\Http\Controllers\Api\LabController;
 use App\Http\Controllers\Api\LabScheduleController;
+use App\Http\Controllers\Api\NotificationController;
+use App\Http\Controllers\Api\PasswordResetController;
+use App\Http\Controllers\Api\ReportExportController;
 use App\Http\Controllers\Api\ReservationController;
+use App\Http\Controllers\Api\UserController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\JadwalPenggunaanController;
 use App\Http\Controllers\KomputerController;
@@ -13,10 +17,18 @@ use Illuminate\Support\Facades\Route;
 
 // Endpoint autentikasi publik
 Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:5,1');
+Route::post('/forgot-password', [PasswordResetController::class, 'forgot'])->middleware('throttle:5,1');
+Route::post('/reset-password', [PasswordResetController::class, 'reset']);
 
-Route::middleware('auth:sanctum')->group(function () {
+Route::middleware(['auth:sanctum', 'active'])->group(function () {
     // Logout (semua role yang terautentikasi)
     Route::post('/logout', [AuthController::class, 'logout']);
+    Route::get('/profile', [AuthController::class, 'profile']);
+    Route::put('/profile', [AuthController::class, 'updateProfile']);
+    Route::put('/password', [AuthController::class, 'updatePassword']);
+    Route::get('/notifications', [NotificationController::class, 'index']);
+    Route::post('/notifications/read-all', [NotificationController::class, 'markAllRead']);
+    Route::post('/notifications/{id}/read', [NotificationController::class, 'markRead']);
 
     // Rute baca (GET) untuk semua role terautentikasi
     Route::middleware('role:admin,petugas_lab,dosen,mahasiswa')->group(function () {
@@ -54,6 +66,8 @@ Route::middleware('auth:sanctum')->group(function () {
 
     // Persetujuan reservasi & pengelolaan operasional jadwal/perangkat (admin, petugas_lab)
     Route::middleware('role:admin,petugas_lab')->group(function () {
+        Route::get('dashboard/rekap/export/pdf', [ReportExportController::class, 'pdf']);
+        Route::get('dashboard/rekap/export/xlsx', [ReportExportController::class, 'xlsx']);
         Route::patch('reservations/{id}/approve', [ReservationController::class, 'approve']);
         Route::patch('reservations/{id}/reject', [ReservationController::class, 'reject']);
         Route::patch('reservations/{id}/complete', [ReservationController::class, 'complete']);
@@ -76,6 +90,11 @@ Route::middleware('auth:sanctum')->group(function () {
 
     // Manajemen master laboratorium (khusus admin)
     Route::middleware('role:admin')->group(function () {
+        Route::get('users', [UserController::class, 'index']);
+        Route::post('users', [UserController::class, 'store']);
+        Route::put('users/{user}', [UserController::class, 'update']);
+        Route::put('users/{user}/reset-password', [UserController::class, 'resetPassword']);
+
         Route::post('laboratorium', [LaboratoriumController::class, 'store']);
         Route::match(['put', 'patch'], 'laboratorium/{laboratory}', [LaboratoriumController::class, 'update']);
         Route::delete('laboratorium/{laboratory}', [LaboratoriumController::class, 'destroy']);

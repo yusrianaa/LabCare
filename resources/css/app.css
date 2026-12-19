@@ -1095,6 +1095,8 @@ body[data-auth="guest"] .app-shell {
     position: fixed;
     inset: 0 auto 0 0;
     display: flex;
+    height: 100vh;
+    max-height: 100vh;
     width: 280px;
     min-height: 100vh;
     margin: 0;
@@ -1142,7 +1144,13 @@ body[data-auth="guest"] .app-shell {
 
 .sidebar-nav {
     display: grid;
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-gutter: stable;
     gap: 5px;
+    padding-right: 4px;
 }
 
 .sidebar-section-label {
@@ -1169,6 +1177,58 @@ body[data-auth="guest"] .app-shell {
     text-align: left;
 }
 
+.sidebar-link {
+    display: flex;
+    width: 100%;
+    min-height: 48px;
+    align-items: center;
+    gap: 14px;
+    padding: 10px 13px;
+    border: 0;
+    border-radius: 10px;
+    color: #8293a8;
+    background: transparent;
+    font-weight: 750;
+    text-align: left;
+}
+
+.sidebar-link:hover {
+    color: #dce9f5;
+    background: #0d263e;
+}
+
+.profile-dialog {
+    width: min(760px, calc(100% - 32px));
+}
+
+.profile-dialog-content {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 24px;
+}
+
+.profile-dialog-content form {
+    align-content: start;
+}
+
+.profile-dialog-content h3 {
+    margin: 0;
+    color: #172033;
+}
+
+.profile-meta {
+    display: grid;
+    gap: 5px;
+    color: #667085;
+    font-size: 0.82rem;
+}
+
+@media (max-width: 640px) {
+    .profile-dialog-content {
+        grid-template-columns: 1fr;
+    }
+}
+
 .sidebar-link.tab:hover {
     color: #dce9f5;
     background: #0d263e;
@@ -1190,12 +1250,102 @@ body[data-auth="guest"] .app-shell {
 
 .sidebar-user {
     display: grid;
-    grid-template-columns: 38px minmax(0, 1fr) auto;
+    grid-template-columns: 38px 38px minmax(0, 1fr) auto;
     align-items: center;
     gap: 9px;
     margin-top: auto;
     padding: 15px 8px 4px;
     border-top: 1px solid #173654;
+}
+
+.sidebar-nav::-webkit-scrollbar {
+    width: 6px;
+}
+
+.sidebar-nav::-webkit-scrollbar-thumb {
+    border-radius: 6px;
+    background: #29455f;
+}
+
+.notification-button {
+    position: relative;
+    display: inline-grid;
+    width: 38px;
+    height: 38px;
+    place-items: center;
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    border-radius: 11px;
+    color: #ffffff;
+    background: #10273e;
+}
+
+.notification-button b {
+    position: absolute;
+    top: -7px;
+    right: -7px;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 4px;
+    border: 2px solid #071829;
+    border-radius: 9px;
+    color: #ffffff;
+    background: #ef4444;
+    font-size: 0.58rem;
+    line-height: 14px;
+}
+
+.notification-dialog {
+    width: min(620px, calc(100% - 32px));
+}
+
+.notification-actions {
+    display: flex;
+    justify-content: flex-end;
+    padding: 0 20px 12px;
+}
+
+.notification-list {
+    max-height: 460px;
+    overflow: auto;
+    border-top: 1px solid #e4e9f2;
+}
+
+.notification-item {
+    display: flex;
+    width: 100%;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 14px 20px;
+    border: 0;
+    border-bottom: 1px solid #e4e9f2;
+    color: #172033;
+    background: #ffffff;
+    text-align: left;
+}
+
+.notification-item.is-unread {
+    background: #eff6ff;
+}
+
+.notification-item > span {
+    display: grid;
+    gap: 4px;
+}
+
+.notification-item > span span {
+    color: #667085;
+    font-size: 0.82rem;
+}
+
+.notification-item > b {
+    color: #2563eb;
+    font-size: 0.68rem;
+    white-space: nowrap;
+}
+
+.notification-empty {
+    padding: 20px;
 }
 
 .sidebar-avatar {
@@ -1223,6 +1373,128 @@ body[data-auth="guest"] .app-shell {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+}
+
+.lecturer-stats {
+    margin-bottom: 16px;
+}
+
+.lecturer-upcoming-panel {
+    overflow: hidden;
+}
+
+.lecturer-upcoming-panel .panel-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+}
+
+.lecturer-upcoming-list {
+    display: grid;
+}
+
+.lecturer-upcoming-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 14px 20px;
+    border-top: 1px solid #e4e9f2;
+}
+
+.lecturer-upcoming-item div {
+    display: grid;
+    gap: 3px;
+}
+
+.lecturer-upcoming-item div span {
+    color: #667085;
+    font-size: 0.82rem;
+}
+
+.lecturer-empty {
+    padding: 18px 20px;
+}
+
+.reports-content {
+    padding: 0 22px 22px;
+}
+
+.reports-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+}
+
+.report-section {
+    overflow: hidden;
+    border: 1px solid #e4e9f2;
+    border-radius: 14px;
+    background: #ffffff;
+}
+
+.report-section h3 {
+    margin: 0;
+    padding: 14px 16px;
+    border-bottom: 1px solid #e4e9f2;
+    background: #fafbfe;
+    font-size: 0.95rem;
+}
+
+.report-section div {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 11px 16px;
+    border-bottom: 1px solid #eef1f6;
+}
+
+.report-section div:last-child {
+    border-bottom: 0;
+}
+
+@media (max-width: 640px) {
+    .reports-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+.reservation-status-guide {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+    padding: 0 22px 22px;
+}
+
+.reservation-status-guide span {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 42px;
+    padding: 8px 10px;
+    border: 1px solid #e4e9f2;
+    border-radius: 10px;
+    color: #667085;
+    background: #fafbfe;
+    font-size: 0.78rem;
+}
+
+.reservation-status-guide b {
+    display: inline-grid;
+    width: 22px;
+    height: 22px;
+    flex: 0 0 22px;
+    place-items: center;
+    border-radius: 50%;
+    color: #ffffff;
+    background: #2563eb;
+}
+
+@media (max-width: 640px) {
+    .reservation-status-guide {
+        grid-template-columns: 1fr;
+    }
 }
 
 .sidebar-logout {
@@ -1313,6 +1585,8 @@ body[data-auth="guest"] .app-shell {
 @media (max-width: 640px) {
     .app-sidebar.topbar {
         position: static;
+        height: auto;
+        max-height: none;
         width: 100%;
         min-height: auto;
         padding: 12px;
@@ -1330,6 +1604,9 @@ body[data-auth="guest"] .app-shell {
 
     .sidebar-nav {
         grid-template-columns: repeat(2, minmax(0, 1fr));
+        flex: none;
+        max-height: 52vh;
+        overflow-y: auto;
     }
 
     .sidebar-section-label {
@@ -1337,7 +1614,7 @@ body[data-auth="guest"] .app-shell {
     }
 
     .sidebar-user {
-        grid-template-columns: 1fr auto;
+        grid-template-columns: 38px 38px minmax(0, 1fr) auto;
         align-items: center;
     }
 
