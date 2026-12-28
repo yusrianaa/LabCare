@@ -1628,3 +1628,242 @@ body[data-auth="guest"] .app-shell {
         justify-content: center;
     }
 }
+
+/* Black-and-blue theme */
+:root {
+    color-scheme: dark;
+    --brand: #2878f0;
+    --brand-dark: #78b4ff;
+    --ink: #e8f1ff;
+    --muted: #a4bad7;
+    --line: #203b5e;
+    --surface: #0c1727;
+    color: var(--ink);
+    background: #050a12;
+}
+
+body {
+    color: var(--ink);
+    background:
+        radial-gradient(circle at 85% 4%, rgba(40, 120, 240, 0.18), transparent 28rem),
+        #050a12;
+}
+
+.topbar,
+.app-sidebar.topbar {
+    color: var(--ink);
+    border-color: #1b3555;
+    background: #070e19;
+}
+
+.brand,
+.topbar .user-summary strong,
+.topbar .user-summary span {
+    color: var(--ink);
+}
+
+.brand-mark,
+.app-sidebar .brand-mark {
+    color: #ffffff;
+    background: linear-gradient(135deg, #2878f0, #1450ad);
+}
+
+.sidebar-section-label,
+.sidebar-link,
+.sidebar-link.tab,
+.sidebar-logout {
+    color: #a4bad7;
+}
+
+.sidebar-link:hover,
+.sidebar-link.tab:hover {
+    color: #ffffff;
+    background: #10233b;
+}
+
+.sidebar-link.tab.is-active {
+    color: #ffffff;
+    background: #124a91;
+    box-shadow: inset 3px 0 0 #72b0ff;
+}
+
+.sidebar-user {
+    border-top-color: var(--line);
+}
+
+.dashboard-layout .tabs,
+.tabs,
+.panel,
+.stat-card,
+.login-card,
+.login-card .form-stack,
+.workspace-header,
+.report-section,
+.dialog {
+    color: var(--ink);
+    border-color: var(--line);
+    background: var(--surface);
+}
+
+.panel-heading,
+.report-section h3,
+th {
+    color: #dceaff;
+    border-color: var(--line);
+    background: #101f33;
+}
+
+.page-heading h1,
+.login-card h1,
+.panel-heading h2,
+.workspace-heading h1,
+.profile-dialog-content h3,
+.stat-card strong {
+    color: var(--ink);
+}
+
+.eyebrow,
+.breadcrumb,
+.tabs-label,
+.detail-list dt,
+.sidebar-user .user-summary span,
+.workspace-heading p,
+.login-card p,
+.stat-card p,
+.form-stack label,
+.form-grid label,
+.toolbar label,
+.muted,
+th,
+td,
+.report-section div,
+.reservation-status-guide span {
+    color: var(--muted);
+}
+
+.breadcrumb b {
+    color: #668bb9;
+}
+
+input,
+select,
+textarea,
+.button-secondary,
+.icon-button,
+.damage-item,
+.empty-state,
+.inline-loading,
+.reservation-status-guide span,
+.notification-item {
+    color: var(--ink);
+    border-color: var(--line);
+    background: #091321;
+}
+
+input::placeholder,
+textarea::placeholder {
+    color: #8299b8;
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+    border-color: #4b9aff;
+    box-shadow: 0 0 0 3px rgba(40, 120, 240, 0.24);
+}
+
+.tab,
+.button-ghost,
+.button-link {
+    color: #a4bad7;
+}
+
+.tab.is-active,
+.button-primary,
+.reservation-status-guide b {
+    color: #ffffff;
+    background: #1768d2;
+}
+
+.button-primary:hover,
+.table-action:hover {
+    background: #2878f0;
+}
+
+.button-secondary:hover,
+.button-ghost:hover,
+.icon-button:hover {
+    color: #ffffff;
+    background: #10233b;
+}
+
+.table-action,
+.stat-blue,
+.stat-green,
+.stat-red,
+.stat-purple,
+.status-baik,
+.status-rusak,
+.status-perbaikan,
+.table-action-danger,
+.toast,
+.toast-error,
+.notification-item.is-unread,
+.notification-item > b {
+    color: #dceaff;
+    background: #123766;
+}
+
+.status {
+    border: 1px solid #28558a;
+}
+
+.notification-button,
+.sidebar-avatar {
+    color: #ffffff;
+    border-color: #28558a;
+    background: #10233b;
+}
+
+.notification-button b {
+    color: #ffffff;
+    border-color: #070e19;
+    background: #1768d2;
+}
+
+.table-wrap,
+.report-section div,
+.notification-item,
+.lecturer-upcoming-item,
+.panel-heading,
+.sidebar-user,
+.notification-list {
+    border-color: var(--line);
+}
+
+tbody tr:hover {
+    background: #0d1d31;
+}
+
+.skeleton {
+    background: linear-gradient(90deg, #101f33 25%, #183252 50%, #101f33 75%);
+    background-size: 200% 100%;
+}
+
+.form-error {
+    color: #78b4ff;
+}
+
+.dialog::backdrop {
+    background: rgba(0, 5, 12, 0.78);
+}
+
+.sidebar-nav::-webkit-scrollbar-thumb {
+    background: #28558a;
+}
+
+.workspace-header {
+    background:
+        linear-gradient(100deg, rgba(40, 120, 240, 0.12), transparent 55%),
+        #0c1727;
+}
